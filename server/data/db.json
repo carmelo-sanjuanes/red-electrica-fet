@@ -1,0 +1,1240 @@
+{
+  "members": [
+    {
+      "id": "m-carmelo",
+      "name": "Carmelo Ruiz",
+      "role": "estudiante",
+      "headline": "Estudiante de Ingeniería Eléctrica · 8.º semestre",
+      "organization": "FET",
+      "location": "Neiva, Huila",
+      "bio": "Apasionado por la generación distribuida y la automatización de subestaciones. Integrante del semillero SEMFOTO.",
+      "skills": [
+        "Fotovoltaica",
+        "AutoCAD Electrical",
+        "RETIE"
+      ],
+      "color": "#0284C7",
+      "online": true,
+      "email": "carmelo.ruiz@fet.edu.co",
+      "joinedAt": "2025-10-10T20:00:00.000Z"
+    },
+    {
+      "id": "m-carlos",
+      "name": "Dr. Carlos Mendoza",
+      "role": "docente",
+      "headline": "Director del programa de Ingeniería Eléctrica",
+      "organization": "FET",
+      "location": "Neiva, Huila",
+      "bio": "Ingeniero electricista, M.Sc. en Sistemas de Potencia. 15 años de experiencia en transmisión y distribución. Coordina el semillero de eficiencia energética.",
+      "skills": [
+        "Sistemas de potencia",
+        "Protecciones",
+        "Eficiencia energética"
+      ],
+      "color": "#0F172A",
+      "online": true,
+      "email": "cmendoza@fet.edu.co",
+      "joinedAt": "2022-10-06T20:00:00.000Z"
+    },
+    {
+      "id": "m-lucia",
+      "name": "Ing. Lucía Ferrer",
+      "role": "docente",
+      "headline": "Docente de Instalaciones Eléctricas y RETIE",
+      "organization": "FET",
+      "location": "Neiva, Huila",
+      "bio": "Inspectora RETIE certificada. Dicta diseño de instalaciones residenciales, comerciales e industriales según NTC 2050.",
+      "skills": [
+        "RETIE",
+        "NTC 2050",
+        "Diseño de instalaciones",
+        "Inspección"
+      ],
+      "color": "#D97706",
+      "online": true,
+      "email": "lferrer@fet.edu.co",
+      "joinedAt": "2023-04-24T20:00:00.000Z"
+    },
+    {
+      "id": "m-hernan",
+      "name": "Ing. Hernán Quintero",
+      "role": "docente",
+      "headline": "Docente de Automatización y Control",
+      "organization": "FET",
+      "location": "Neiva, Huila",
+      "bio": "Especialista en PLC, SCADA y redes industriales. Líder del semillero de automatización.",
+      "skills": [
+        "PLC",
+        "SCADA",
+        "Redes industriales"
+      ],
+      "color": "#7C3AED",
+      "online": false,
+      "email": "hquintero@fet.edu.co",
+      "joinedAt": "2023-11-10T20:00:00.000Z"
+    },
+    {
+      "id": "m-andres",
+      "name": "Andrés Camacho",
+      "role": "estudiante",
+      "headline": "Estudiante de 6.º semestre · Semillero de renovables",
+      "organization": "FET",
+      "location": "Neiva, Huila",
+      "bio": "Trabajo en el dimensionamiento de sistemas solares aislados para fincas rurales del Huila.",
+      "skills": [
+        "Solar aislada",
+        "PVsyst",
+        "Excel"
+      ],
+      "color": "#059669",
+      "online": true,
+      "email": "acamacho@fet.edu.co",
+      "joinedAt": "2026-01-18T20:00:00.000Z"
+    },
+    {
+      "id": "m-valentina",
+      "name": "Valentina Rojas",
+      "role": "estudiante",
+      "headline": "Estudiante de 9.º semestre · Opción de grado en protecciones",
+      "organization": "FET",
+      "location": "Neiva, Huila",
+      "bio": "Busco práctica empresarial en distribución de energía o subestaciones.",
+      "skills": [
+        "Protecciones",
+        "ETAP",
+        "Coordinación"
+      ],
+      "color": "#DB2777",
+      "online": true,
+      "email": "vrojas@fet.edu.co",
+      "joinedAt": "2025-07-02T20:00:00.000Z"
+    },
+    {
+      "id": "m-sebastian",
+      "name": "Sebastián Trujillo",
+      "role": "estudiante",
+      "headline": "Estudiante de 4.º semestre",
+      "organization": "FET",
+      "location": "Pitalito, Huila",
+      "bio": "Recién entrando al mundo de los circuitos; me interesa la domótica.",
+      "skills": [
+        "Circuitos",
+        "Arduino",
+        "Domótica"
+      ],
+      "color": "#0891B2",
+      "online": false,
+      "email": "strujillo@fet.edu.co",
+      "joinedAt": "2026-07-17T20:00:00.000Z"
+    },
+    {
+      "id": "m-daniela",
+      "name": "Daniela Perdomo",
+      "role": "egresado",
+      "headline": "Ingeniera de diseño · Egresada 2021",
+      "organization": "SolarSur Energía",
+      "location": "Neiva, Huila",
+      "bio": "Diseño y legalización de proyectos fotovoltaicos on-grid ante el operador de red.",
+      "skills": [
+        "Fotovoltaica",
+        "Legalización",
+        "AutoCAD Electrical"
+      ],
+      "color": "#F59E0B",
+      "online": true,
+      "email": "dperdomo@solarsur.example",
+      "joinedAt": "2024-05-28T20:00:00.000Z"
+    },
+    {
+      "id": "m-julian",
+      "name": "Julián Vargas",
+      "role": "egresado",
+      "headline": "Ingeniero de mantenimiento · Egresado 2019",
+      "organization": "Central Hidroeléctrica del Sur",
+      "location": "Gigante, Huila",
+      "bio": "Mantenimiento predictivo de generadores y transformadores de potencia.",
+      "skills": [
+        "Mantenimiento predictivo",
+        "Termografía",
+        "Transformadores"
+      ],
+      "color": "#475569",
+      "online": false,
+      "email": "jvargas@chsur.example",
+      "joinedAt": "2023-08-02T20:00:00.000Z"
+    },
+    {
+      "id": "m-camila",
+      "name": "Camila Suárez",
+      "role": "egresado",
+      "headline": "Ingeniera residente de obra · Egresada 2022",
+      "organization": "Andina Contratistas Eléctricos",
+      "location": "Florencia, Caquetá",
+      "bio": "Redes de media tensión y obras de electrificación rural.",
+      "skills": [
+        "Redes MT/BT",
+        "Obras civiles eléctricas",
+        "Presupuestos"
+      ],
+      "color": "#EA580C",
+      "online": true,
+      "email": "csuarez@andina.example",
+      "joinedAt": "2024-12-14T20:00:00.000Z"
+    },
+    {
+      "id": "m-electrosur",
+      "name": "Electrificadora del Sur",
+      "role": "empresa",
+      "headline": "Operador de red y comercializador de energía",
+      "organization": "Electrificadora del Sur S.A. E.S.P.",
+      "location": "Neiva, Huila",
+      "bio": "Aliado de la FET para prácticas, pasantías y vinculación de egresados en distribución y comercialización.",
+      "skills": [
+        "Distribución",
+        "Calidad de potencia",
+        "AMI"
+      ],
+      "color": "#0284C7",
+      "online": true,
+      "email": "talento@electrosur.example",
+      "joinedAt": "2024-02-18T20:00:00.000Z"
+    },
+    {
+      "id": "m-solarsur",
+      "name": "SolarSur Energía",
+      "role": "empresa",
+      "headline": "Soluciones solares fotovoltaicas residenciales e industriales",
+      "organization": "SolarSur Energía S.A.S.",
+      "location": "Neiva, Huila",
+      "bio": "Diseño, instalación y mantenimiento de sistemas on-grid y off-grid en el sur del país.",
+      "skills": [
+        "Fotovoltaica",
+        "Bombeo solar",
+        "Almacenamiento"
+      ],
+      "color": "#F59E0B",
+      "online": true,
+      "email": "contacto@solarsur.example",
+      "joinedAt": "2024-09-05T20:00:00.000Z"
+    },
+    {
+      "id": "m-voltex",
+      "name": "Voltex Suministros",
+      "role": "empresa",
+      "headline": "Distribuidor de material eléctrico certificado RETIE",
+      "organization": "Voltex Suministros Eléctricos Ltda.",
+      "location": "Neiva, Huila",
+      "bio": "Cables, tableros, protecciones, transformadores y luminarias con certificado de producto.",
+      "skills": [
+        "Cables",
+        "Tableros",
+        "Protecciones"
+      ],
+      "color": "#DC2626",
+      "online": false,
+      "email": "ventas@voltex.example",
+      "joinedAt": "2024-12-14T20:00:00.000Z"
+    },
+    {
+      "id": "m-elektra",
+      "name": "Elektra CAD",
+      "role": "empresa",
+      "headline": "Software de diseño y cálculo para ingeniería eléctrica",
+      "organization": "Elektra Software S.A.S.",
+      "location": "Bogotá, D.C.",
+      "bio": "Herramientas de cálculo de redes, apantallamiento y estudios de cortocircuito con licencias académicas para la FET.",
+      "skills": [
+        "Software",
+        "Cálculo eléctrico",
+        "Licencias académicas"
+      ],
+      "color": "#6366F1",
+      "online": true,
+      "email": "alianzas@elektra.example",
+      "joinedAt": "2025-03-24T20:00:00.000Z"
+    },
+    {
+      "id": "m-andina",
+      "name": "Andina Contratistas Eléctricos",
+      "role": "contratista",
+      "headline": "Contratista de obras eléctricas MT/BT y alumbrado público",
+      "organization": "Andina Contratistas Eléctricos S.A.S.",
+      "location": "Florencia, Caquetá",
+      "bio": "Más de 12 años ejecutando electrificación rural, subestaciones y alumbrado público en Huila, Caquetá y Putumayo.",
+      "skills": [
+        "Electrificación rural",
+        "Alumbrado público",
+        "Subestaciones"
+      ],
+      "color": "#EA580C",
+      "online": true,
+      "email": "obras@andina.example",
+      "joinedAt": "2024-05-28T20:00:00.000Z"
+    },
+    {
+      "id": "m-jorge",
+      "name": "Jorge Polanía",
+      "role": "contratista",
+      "headline": "Contratista independiente · Instalaciones residenciales y comerciales",
+      "organization": "Polanía Instalaciones",
+      "location": "La Plata, Huila",
+      "bio": "Técnico y contratista con certificación de competencias; busco ingenieros para diseño y dirección de obra.",
+      "skills": [
+        "Instalaciones",
+        "Mantenimiento",
+        "Cotizaciones"
+      ],
+      "color": "#65A30D",
+      "online": false,
+      "email": "jpolania@example.com",
+      "joinedAt": "2025-08-21T20:00:00.000Z"
+    }
+  ],
+  "posts": [
+    {
+      "id": "post-001",
+      "authorId": "m-lucia",
+      "category": "retie-creg",
+      "title": "RETIE: puntos clave de la actualización para instalaciones de uso final",
+      "body": "Compartimos un resumen de los cambios más relevantes del reglamento técnico para instalaciones eléctricas: requisitos de la declaración de cumplimiento, dictámenes de inspección y obligaciones del diseñador. El próximo jueves haremos una sesión abierta de preguntas en el laboratorio de instalaciones.",
+      "tags": [
+        "RETIE",
+        "Normativa",
+        "Inspección"
+      ],
+      "likes": 4,
+      "likedBy": [
+        "m-carmelo",
+        "m-valentina",
+        "m-camila",
+        "m-jorge"
+      ],
+      "comments": [
+        {
+          "id": "c-001",
+          "authorId": "m-jorge",
+          "text": "Muy útil, profe. ¿Se publicará la presentación para quienes no podamos asistir?",
+          "createdAt": "2026-11-14T00:00:00.000Z"
+        },
+        {
+          "id": "c-002",
+          "authorId": "m-lucia",
+          "text": "Claro, la subimos al canal #retie-y-diseno mañana.",
+          "createdAt": "2026-11-14T01:00:00.000Z"
+        }
+      ],
+      "createdAt": "2026-11-13T22:00:00.000Z"
+    },
+    {
+      "id": "post-002",
+      "authorId": "m-carlos",
+      "category": "anuncio-fet",
+      "title": "Abiertas las inscripciones a semilleros de investigación 2027-1",
+      "body": "La Facultad de Ingeniería abre convocatoria para los semilleros de Eficiencia Energética, Energías Renovables, Automatización y Calidad de Potencia. Pueden participar estudiantes desde tercer semestre. Cierre de inscripciones: 30 de noviembre.",
+      "tags": [
+        "Semilleros",
+        "Investigación",
+        "FET"
+      ],
+      "likes": 3,
+      "likedBy": [
+        "m-andres",
+        "m-sebastian",
+        "m-carmelo"
+      ],
+      "comments": [
+        {
+          "id": "c-003",
+          "authorId": "m-sebastian",
+          "text": "¿Puedo inscribirme en 4.º semestre al semillero de renovables?",
+          "createdAt": "2026-11-13T04:00:00.000Z"
+        },
+        {
+          "id": "c-004",
+          "authorId": "m-carlos",
+          "text": "Sí, Sebastián. Escríbeme por mensaje directo y te explico el proceso.",
+          "createdAt": "2026-11-13T06:00:00.000Z"
+        }
+      ],
+      "createdAt": "2026-11-12T22:00:00.000Z"
+    },
+    {
+      "id": "post-003",
+      "authorId": "m-solarsur",
+      "category": "renovables",
+      "title": "Autogeneración a pequeña escala: lo que debes tener listo antes de conectar tu sistema solar",
+      "body": "Estudio de conexión simplificado, medidor bidireccional, diseño firmado por ingeniero con matrícula profesional y cumplimiento RETIE. Resumimos la ruta para legalizar un sistema fotovoltaico de hasta 100 kW ante el operador de red.",
+      "tags": [
+        "Solar",
+        "AGPE",
+        "Legalización"
+      ],
+      "likes": 3,
+      "likedBy": [
+        "m-daniela",
+        "m-andres",
+        "m-carmelo"
+      ],
+      "comments": [
+        {
+          "id": "c-005",
+          "authorId": "m-andres",
+          "text": "¿Tienen una plantilla de la memoria de cálculo que podamos usar como referencia académica?",
+          "createdAt": "2026-11-12T08:00:00.000Z"
+        }
+      ],
+      "createdAt": "2026-11-11T22:00:00.000Z"
+    },
+    {
+      "id": "post-004",
+      "authorId": "m-electrosur",
+      "category": "noticia",
+      "title": "Electrificadora del Sur abre convocatoria de prácticas profesionales",
+      "body": "Estamos recibiendo hojas de vida de estudiantes de Ingeniería Eléctrica para prácticas en operación de red, calidad de potencia y gestión de pérdidas. Duración de seis meses con apoyo de sostenimiento. Postúlate desde la sección Empleos.",
+      "tags": [
+        "Prácticas",
+        "Distribución",
+        "Oportunidad"
+      ],
+      "likes": 4,
+      "likedBy": [
+        "m-valentina",
+        "m-carmelo",
+        "m-andres",
+        "m-sebastian"
+      ],
+      "comments": [
+        {
+          "id": "c-006",
+          "authorId": "m-valentina",
+          "text": "¡Excelente! Ya envié mi postulación por la sección de empleos.",
+          "createdAt": "2026-11-11T02:00:00.000Z"
+        }
+      ],
+      "createdAt": "2026-11-10T20:00:00.000Z"
+    },
+    {
+      "id": "post-005",
+      "authorId": "m-carlos",
+      "category": "retie-creg",
+      "title": "CREG: nuevas reglas para comunidades energéticas y generación distribuida",
+      "body": "La regulación avanza en esquemas para comunidades energéticas y venta de excedentes. Analizamos en clase cómo impacta el diseño de proyectos rurales en el Huila y qué oportunidades abre para ingenieros recién egresados.",
+      "tags": [
+        "CREG",
+        "Comunidades energéticas",
+        "Regulación"
+      ],
+      "likes": 2,
+      "likedBy": [
+        "m-daniela",
+        "m-lucia"
+      ],
+      "comments": [],
+      "createdAt": "2026-11-09T20:00:00.000Z"
+    },
+    {
+      "id": "post-006",
+      "authorId": "m-hernan",
+      "category": "evento",
+      "title": "Taller práctico de PLC y SCADA · Sábado 22 de noviembre",
+      "body": "Programación de PLC con lógica de escalera y creación de una pantalla SCADA para un proceso de bombeo. Cupos limitados a 25 personas; trae tu portátil. Inscripción gratuita para estudiantes FET.",
+      "tags": [
+        "PLC",
+        "SCADA",
+        "Taller"
+      ],
+      "likes": 3,
+      "likedBy": [
+        "m-carmelo",
+        "m-andres",
+        "m-julian"
+      ],
+      "comments": [
+        {
+          "id": "c-007",
+          "authorId": "m-julian",
+          "text": "Como egresado, ¿puedo asistir también? Me gustaría actualizarme.",
+          "createdAt": "2026-11-09T10:00:00.000Z"
+        },
+        {
+          "id": "c-008",
+          "authorId": "m-hernan",
+          "text": "Por supuesto, Julián. Los egresados son bienvenidos.",
+          "createdAt": "2026-11-09T11:00:00.000Z"
+        }
+      ],
+      "createdAt": "2026-11-08T20:00:00.000Z"
+    },
+    {
+      "id": "post-007",
+      "authorId": "m-andina",
+      "category": "noticia",
+      "title": "Terminamos la electrificación de 86 viviendas rurales en Caquetá",
+      "body": "Gracias al equipo de campo y a los ingenieros egresados de la FET que lideraron el diseño. Buscamos nuevos profesionales para la siguiente fase del proyecto; revisa la sección de empleos.",
+      "tags": [
+        "Electrificación rural",
+        "Obra",
+        "Caquetá"
+      ],
+      "likes": 5,
+      "likedBy": [
+        "m-camila",
+        "m-carlos",
+        "m-julian",
+        "m-jorge",
+        "m-carmelo"
+      ],
+      "comments": [
+        {
+          "id": "c-009",
+          "authorId": "m-camila",
+          "text": "Orgullosa del equipo. ¡Vamos por la siguiente fase!",
+          "createdAt": "2026-11-07T18:00:00.000Z"
+        }
+      ],
+      "createdAt": "2026-11-07T08:00:00.000Z"
+    },
+    {
+      "id": "post-008",
+      "authorId": "m-andres",
+      "category": "renovables",
+      "title": "Resultados preliminares: bombeo solar para finca cafetera en Palestina, Huila",
+      "body": "Dimensionamos un sistema de 3 kWp para una bomba de 2 HP con cálculo de irradiación local. Presentaremos los resultados en el encuentro de semilleros. Aceptamos comentarios y sugerencias.",
+      "tags": [
+        "Semillero",
+        "Bombeo solar",
+        "Café"
+      ],
+      "likes": 3,
+      "likedBy": [
+        "m-carlos",
+        "m-daniela",
+        "m-carmelo"
+      ],
+      "comments": [
+        {
+          "id": "c-010",
+          "authorId": "m-daniela",
+          "text": "Revisa la caída de tensión en el tramo DC. Si quieres te comparto mi hoja de cálculo.",
+          "createdAt": "2026-11-06T12:00:00.000Z"
+        }
+      ],
+      "createdAt": "2026-11-06T02:00:00.000Z"
+    },
+    {
+      "id": "post-009",
+      "authorId": "m-elektra",
+      "category": "noticia",
+      "title": "Licencias académicas gratuitas de Elektra CAD para estudiantes FET",
+      "body": "Los estudiantes de Ingeniería Eléctrica podrán solicitar licencia por un año para cálculo de redes, cortocircuito y apantallamiento. Solicítala con tu correo institucional.",
+      "tags": [
+        "Software",
+        "Licencias",
+        "Estudiantes"
+      ],
+      "likes": 2,
+      "likedBy": [
+        "m-valentina",
+        "m-sebastian"
+      ],
+      "comments": [],
+      "createdAt": "2026-11-04T10:00:00.000Z"
+    },
+    {
+      "id": "post-010",
+      "authorId": "m-carlos",
+      "category": "evento",
+      "title": "Encuentro regional de Ingeniería Eléctrica FET · 5 de diciembre",
+      "body": "Jornada con conferencias sobre transición energética, mesas de empleo con empresas aliadas y exposición de proyectos de grado. Entrada libre previa inscripción.",
+      "tags": [
+        "Evento",
+        "Networking",
+        "Transición energética"
+      ],
+      "likes": 4,
+      "likedBy": [
+        "m-lucia",
+        "m-hernan",
+        "m-electrosur",
+        "m-carmelo"
+      ],
+      "comments": [
+        {
+          "id": "c-011",
+          "authorId": "m-electrosur",
+          "text": "Estaremos presentes con un stand y entrevistas para prácticas.",
+          "createdAt": "2026-11-03T04:00:00.000Z"
+        }
+      ],
+      "createdAt": "2026-11-02T08:00:00.000Z"
+    }
+  ],
+  "channels": [
+    {
+      "id": "general-fet",
+      "name": "general-fet",
+      "description": "Anuncios y conversación general de la comunidad FET.",
+      "icon": "hash"
+    },
+    {
+      "id": "retie-y-diseno",
+      "name": "retie-y-diseno",
+      "description": "Dudas de RETIE, NTC 2050, diseño y legalización de instalaciones.",
+      "icon": "zap"
+    },
+    {
+      "id": "semilleros-e-investigacion",
+      "name": "semilleros-e-investigacion",
+      "description": "Proyectos de semilleros, opciones de grado y publicaciones.",
+      "icon": "flask-conical"
+    },
+    {
+      "id": "oportunidades-regionales",
+      "name": "oportunidades-regionales",
+      "description": "Empleo, prácticas, contratos y proveedores en el sur del país.",
+      "icon": "briefcase"
+    }
+  ],
+  "messages": [
+    {
+      "id": "msg-001",
+      "channelId": "general-fet",
+      "dmUserA": null,
+      "dmUserB": null,
+      "senderId": "m-carlos",
+      "text": "¡Bienvenidos a Red Eléctrica FET! Este es el espacio de estudiantes, egresados, docentes y empresas aliadas.",
+      "createdAt": "2026-11-02T08:00:00.000Z"
+    },
+    {
+      "id": "msg-002",
+      "channelId": "general-fet",
+      "dmUserA": null,
+      "dmUserB": null,
+      "senderId": "m-sebastian",
+      "text": "Hola a todos, soy de 4.º semestre. ¿Alguna recomendación para empezar con circuitos?",
+      "createdAt": "2026-11-11T20:00:00.000Z"
+    },
+    {
+      "id": "msg-003",
+      "channelId": "general-fet",
+      "dmUserA": null,
+      "dmUserB": null,
+      "senderId": "m-andres",
+      "text": "Bienvenido, Sebastián. Practica en simuladores y revisa los videos del laboratorio.",
+      "createdAt": "2026-11-11T21:00:00.000Z"
+    },
+    {
+      "id": "msg-004",
+      "channelId": "general-fet",
+      "dmUserA": null,
+      "dmUserB": null,
+      "senderId": "m-carmelo",
+      "text": "Recuerden el encuentro regional del 5 de diciembre. ¡Hay mesas de empleo!",
+      "createdAt": "2026-11-13T14:00:00.000Z"
+    },
+    {
+      "id": "msg-005",
+      "channelId": "general-fet",
+      "dmUserA": null,
+      "dmUserB": null,
+      "senderId": "m-lucia",
+      "text": "Confirmado: habrá sesión de preguntas sobre RETIE el jueves a las 4 p. m.",
+      "createdAt": "2026-11-14T14:00:00.000Z"
+    },
+    {
+      "id": "msg-006",
+      "channelId": "retie-y-diseno",
+      "dmUserA": null,
+      "dmUserB": null,
+      "senderId": "m-jorge",
+      "text": "Pregunta: ¿para una vivienda de 120 m² qué calibre mínimo se recomienda en circuitos de tomas?",
+      "createdAt": "2026-11-12T16:00:00.000Z"
+    },
+    {
+      "id": "msg-007",
+      "channelId": "retie-y-diseno",
+      "dmUserA": null,
+      "dmUserB": null,
+      "senderId": "m-lucia",
+      "text": "Depende de la carga y la longitud, pero en general #12 AWG Cu para circuitos de tomas de 20 A. Verifica caída de tensión y protección.",
+      "createdAt": "2026-11-12T17:00:00.000Z"
+    },
+    {
+      "id": "msg-008",
+      "channelId": "retie-y-diseno",
+      "dmUserA": null,
+      "dmUserB": null,
+      "senderId": "m-valentina",
+      "text": "Si el tablero queda lejos, ¿conviene subir a #10?",
+      "createdAt": "2026-11-12T18:00:00.000Z"
+    },
+    {
+      "id": "msg-009",
+      "channelId": "retie-y-diseno",
+      "dmUserA": null,
+      "dmUserB": null,
+      "senderId": "m-lucia",
+      "text": "Sí, cuando la caída de tensión supere el 3 % en el ramal. Lo vemos en la sesión del jueves.",
+      "createdAt": "2026-11-12T19:00:00.000Z"
+    },
+    {
+      "id": "msg-010",
+      "channelId": "retie-y-diseno",
+      "dmUserA": null,
+      "dmUserB": null,
+      "senderId": "m-voltex",
+      "text": "Tenemos cable certificado RETIE en stock con entrega en Neiva en 24 horas.",
+      "createdAt": "2026-11-14T08:00:00.000Z"
+    },
+    {
+      "id": "msg-011",
+      "channelId": "semilleros-e-investigacion",
+      "dmUserA": null,
+      "dmUserB": null,
+      "senderId": "m-andres",
+      "text": "Subí los datos de irradiación de Palestina a la carpeta compartida del semillero.",
+      "createdAt": "2026-11-11T02:00:00.000Z"
+    },
+    {
+      "id": "msg-012",
+      "channelId": "semilleros-e-investigacion",
+      "dmUserA": null,
+      "dmUserB": null,
+      "senderId": "m-carlos",
+      "text": "Perfecto. Preparen el resumen para el encuentro de semilleros; máximo 8 diapositivas.",
+      "createdAt": "2026-11-11T04:00:00.000Z"
+    },
+    {
+      "id": "msg-013",
+      "channelId": "semilleros-e-investigacion",
+      "dmUserA": null,
+      "dmUserB": null,
+      "senderId": "m-hernan",
+      "text": "El semillero de automatización necesita dos estudiantes para el proyecto de monitoreo de transformadores.",
+      "createdAt": "2026-11-13T18:00:00.000Z"
+    },
+    {
+      "id": "msg-014",
+      "channelId": "semilleros-e-investigacion",
+      "dmUserA": null,
+      "dmUserB": null,
+      "senderId": "m-valentina",
+      "text": "Me interesa, profe. Mi opción de grado es en protecciones y puedo apoyar con ETAP.",
+      "createdAt": "2026-11-13T19:00:00.000Z"
+    },
+    {
+      "id": "msg-015",
+      "channelId": "oportunidades-regionales",
+      "dmUserA": null,
+      "dmUserB": null,
+      "senderId": "m-electrosur",
+      "text": "Abiertas las prácticas profesionales: operación de red y calidad de potencia.",
+      "createdAt": "2026-11-10T20:00:00.000Z"
+    },
+    {
+      "id": "msg-016",
+      "channelId": "oportunidades-regionales",
+      "dmUserA": null,
+      "dmUserB": null,
+      "senderId": "m-andina",
+      "text": "Buscamos ingeniero residente para electrificación rural en Caquetá. Detalles en la sección de empleos.",
+      "createdAt": "2026-11-12T08:00:00.000Z"
+    },
+    {
+      "id": "msg-017",
+      "channelId": "oportunidades-regionales",
+      "dmUserA": null,
+      "dmUserB": null,
+      "senderId": "m-solarsur",
+      "text": "Estamos buscando un ingeniero de diseño fotovoltaico, preferiblemente egresado FET.",
+      "createdAt": "2026-11-13T16:00:00.000Z"
+    },
+    {
+      "id": "msg-018",
+      "channelId": "oportunidades-regionales",
+      "dmUserA": null,
+      "dmUserB": null,
+      "senderId": "m-camila",
+      "text": "Confirmo que Andina es un excelente lugar para aprender en obra.",
+      "createdAt": "2026-11-13T17:00:00.000Z"
+    },
+    {
+      "id": "msg-019",
+      "channelId": null,
+      "dmUserA": "m-carmelo",
+      "dmUserB": "m-lucia",
+      "senderId": "m-carmelo",
+      "text": "Profe, ¿puedo revisar con usted el diseño de mi proyecto de grado antes del jueves?",
+      "createdAt": "2026-11-13T20:00:00.000Z"
+    },
+    {
+      "id": "msg-020",
+      "channelId": null,
+      "dmUserA": "m-carmelo",
+      "dmUserB": "m-lucia",
+      "senderId": "m-lucia",
+      "text": "Claro, Carmelo. Pásate mañana a las 10 a. m. por mi oficina o envíame el plano por aquí.",
+      "createdAt": "2026-11-13T21:00:00.000Z"
+    },
+    {
+      "id": "msg-021",
+      "channelId": null,
+      "dmUserA": "m-carmelo",
+      "dmUserB": "m-lucia",
+      "senderId": "m-carmelo",
+      "text": "Perfecto, ahí estaré. Gracias.",
+      "createdAt": "2026-11-13T22:00:00.000Z"
+    },
+    {
+      "id": "msg-022",
+      "channelId": null,
+      "dmUserA": "m-carmelo",
+      "dmUserB": "m-daniela",
+      "senderId": "m-carmelo",
+      "text": "Hola Daniela, vi la vacante de diseño en SolarSur. ¿Qué perfil buscan?",
+      "createdAt": "2026-11-14T05:00:00.000Z"
+    },
+    {
+      "id": "msg-023",
+      "channelId": null,
+      "dmUserA": "m-carmelo",
+      "dmUserB": "m-daniela",
+      "senderId": "m-daniela",
+      "text": "Hola Carmelo. Buscamos conocimientos de dimensionamiento y AutoCAD. Te recomiendo el curso de fotovoltaica de la FET.",
+      "createdAt": "2026-11-14T06:00:00.000Z"
+    },
+    {
+      "id": "msg-024",
+      "channelId": null,
+      "dmUserA": "m-carmelo",
+      "dmUserB": "m-electrosur",
+      "senderId": "m-electrosur",
+      "text": "Hola Carmelo, recibimos tu interés en prácticas. ¿Podemos agendar una entrevista esta semana?",
+      "createdAt": "2026-11-14T15:00:00.000Z"
+    },
+    {
+      "id": "msg-025",
+      "channelId": null,
+      "dmUserA": "m-valentina",
+      "dmUserB": "m-hernan",
+      "senderId": "m-valentina",
+      "text": "Profe Hernán, me interesa el proyecto de monitoreo de transformadores.",
+      "createdAt": "2026-11-14T00:00:00.000Z"
+    },
+    {
+      "id": "msg-026",
+      "channelId": null,
+      "dmUserA": "m-valentina",
+      "dmUserB": "m-hernan",
+      "senderId": "m-hernan",
+      "text": "Genial, Valentina. Reunámonos el lunes para definir alcance.",
+      "createdAt": "2026-11-14T02:00:00.000Z"
+    }
+  ],
+  "jobs": [
+    {
+      "id": "job-001",
+      "kind": "empleo",
+      "title": "Practicante de Ingeniería Eléctrica · Operación de red",
+      "company": "Electrificadora del Sur S.A. E.S.P.",
+      "postedBy": "m-electrosur",
+      "description": "Apoyo en análisis de calidad de potencia, maniobras y gestión de pérdidas técnicas. Requiere 8.º semestre en adelante y manejo de Excel.",
+      "location": "Neiva, Huila",
+      "modality": "presencial",
+      "compensation": "Auxilio de sostenimiento 1,5 SMMLV",
+      "tags": [
+        "Prácticas",
+        "Distribución",
+        "Calidad de potencia"
+      ],
+      "applicants": 12,
+      "applicantIds": [
+        "m-valentina"
+      ],
+      "deadline": "2026-12-05",
+      "createdAt": "2026-11-10T20:00:00.000Z"
+    },
+    {
+      "id": "job-002",
+      "kind": "empleo",
+      "title": "Ingeniero residente de obra eléctrica",
+      "company": "Andina Contratistas Eléctricos",
+      "postedBy": "m-andina",
+      "description": "Dirección de obra de electrificación rural MT/BT, control de presupuesto, cumplimiento RETIE y seguridad. Disponibilidad para trabajo en campo.",
+      "location": "Florencia, Caquetá",
+      "modality": "presencial",
+      "compensation": "$5.500.000 – $6.800.000 COP",
+      "tags": [
+        "Redes MT/BT",
+        "Residente",
+        "RETIE"
+      ],
+      "applicants": 7,
+      "applicantIds": [
+        "m-camila"
+      ],
+      "deadline": "2026-11-29",
+      "createdAt": "2026-11-12T08:00:00.000Z"
+    },
+    {
+      "id": "job-003",
+      "kind": "empleo",
+      "title": "Ingeniero de diseño fotovoltaico",
+      "company": "SolarSur Energía S.A.S.",
+      "postedBy": "m-solarsur",
+      "description": "Diseño de sistemas on-grid, memorias de cálculo, planos en AutoCAD Electrical y acompañamiento de legalización ante el operador de red.",
+      "location": "Neiva, Huila",
+      "modality": "híbrido",
+      "compensation": "$4.800.000 – $6.000.000 COP",
+      "tags": [
+        "Fotovoltaica",
+        "AutoCAD Electrical",
+        "Legalización"
+      ],
+      "applicants": 9,
+      "applicantIds": [],
+      "deadline": "2026-12-14",
+      "createdAt": "2026-11-13T16:00:00.000Z"
+    },
+    {
+      "id": "job-004",
+      "kind": "empleo",
+      "title": "Técnico en mantenimiento de subestaciones",
+      "company": "Central Hidroeléctrica del Sur",
+      "postedBy": "m-julian",
+      "description": "Mantenimiento preventivo de celdas, transformadores y protecciones. Se valoran cursos de trabajo seguro en alturas y riesgo eléctrico.",
+      "location": "Gigante, Huila",
+      "modality": "presencial",
+      "compensation": "$3.200.000 COP",
+      "tags": [
+        "Mantenimiento",
+        "Subestaciones",
+        "Seguridad"
+      ],
+      "applicants": 5,
+      "applicantIds": [
+        "m-jorge"
+      ],
+      "deadline": "2026-11-24",
+      "createdAt": "2026-11-09T00:00:00.000Z"
+    },
+    {
+      "id": "job-005",
+      "kind": "empleo",
+      "title": "Asistente de proyectos · Automatización industrial",
+      "company": "Elektra Software S.A.S.",
+      "postedBy": "m-elektra",
+      "description": "Soporte técnico a clientes, pruebas de módulos de cálculo y capacitación a usuarios académicos.",
+      "location": "Remoto · Colombia",
+      "modality": "remoto",
+      "compensation": "$3.500.000 COP",
+      "tags": [
+        "Software",
+        "Soporte",
+        "PLC"
+      ],
+      "applicants": 8,
+      "applicantIds": [],
+      "deadline": "2026-12-09",
+      "createdAt": "2026-11-06T12:00:00.000Z"
+    },
+    {
+      "id": "job-006",
+      "kind": "oferta",
+      "title": "Venta de cable THHN/THWN certificado RETIE",
+      "company": "Voltex Suministros Eléctricos",
+      "postedBy": "m-voltex",
+      "description": "Cable calibres 14 a 4/0 AWG con certificado de producto. Precios especiales para contratistas e ingenieros FET. Despacho en 24 horas en Neiva.",
+      "location": "Neiva, Huila",
+      "modality": "presencial",
+      "compensation": "Descuento 8 % por volumen",
+      "tags": [
+        "Cables",
+        "Material eléctrico",
+        "RETIE"
+      ],
+      "applicants": 15,
+      "applicantIds": [
+        "m-jorge"
+      ],
+      "createdAt": "2026-11-13T04:00:00.000Z"
+    },
+    {
+      "id": "job-007",
+      "kind": "oferta",
+      "title": "Servicio de legalización de sistemas solares AGPE",
+      "company": "SolarSur Energía S.A.S.",
+      "postedBy": "m-solarsur",
+      "description": "Elaboramos estudios, memorias y trámites ante el operador de red para sistemas de hasta 100 kW. Primera revisión sin costo.",
+      "location": "Huila y Caquetá",
+      "modality": "híbrido",
+      "compensation": "Desde $2.500.000 COP",
+      "tags": [
+        "Solar",
+        "Legalización",
+        "Consultoría"
+      ],
+      "applicants": 12,
+      "applicantIds": [],
+      "createdAt": "2026-11-11T17:00:00.000Z"
+    },
+    {
+      "id": "job-008",
+      "kind": "oferta",
+      "title": "Termografía y mantenimiento predictivo para industria",
+      "company": "Central Hidroeléctrica del Sur",
+      "postedBy": "m-julian",
+      "description": "Inspecciones termográficas de tableros, motores y subestaciones, con informe técnico y recomendaciones.",
+      "location": "Región surcolombiana",
+      "modality": "presencial",
+      "compensation": "Cotización por visita",
+      "tags": [
+        "Termografía",
+        "Mantenimiento predictivo"
+      ],
+      "applicants": 5,
+      "applicantIds": [],
+      "createdAt": "2026-11-09T20:00:00.000Z"
+    },
+    {
+      "id": "job-009",
+      "kind": "demanda",
+      "title": "Se requiere ingeniero para dictamen de inspección RETIE en edificio comercial",
+      "company": "Polanía Instalaciones",
+      "postedBy": "m-jorge",
+      "description": "Local comercial de 3 pisos en La Plata. Se requiere inspector acreditado y entrega de informe en 20 días.",
+      "location": "La Plata, Huila",
+      "modality": "presencial",
+      "compensation": "Presupuesto: $4.000.000 COP",
+      "tags": [
+        "Inspección",
+        "RETIE",
+        "Comercial"
+      ],
+      "applicants": 4,
+      "applicantIds": [
+        "m-lucia"
+      ],
+      "deadline": "2026-11-26",
+      "createdAt": "2026-11-13T14:00:00.000Z"
+    },
+    {
+      "id": "job-010",
+      "kind": "demanda",
+      "title": "Búsqueda de proveedor de transformadores de 75 kVA",
+      "company": "Andina Contratistas Eléctricos",
+      "postedBy": "m-andina",
+      "description": "Se requieren 6 unidades trifásicas con protocolo de pruebas y certificado RETIE, entrega en Florencia.",
+      "location": "Florencia, Caquetá",
+      "modality": "presencial",
+      "compensation": "Presupuesto por definir",
+      "tags": [
+        "Transformadores",
+        "Suministro"
+      ],
+      "applicants": 7,
+      "applicantIds": [],
+      "deadline": "2026-12-02",
+      "createdAt": "2026-11-12T13:00:00.000Z"
+    },
+    {
+      "id": "job-011",
+      "kind": "demanda",
+      "title": "Diseño de sistema de bombeo solar para finca ganadera",
+      "company": "Finca La Esperanza",
+      "postedBy": "m-jorge",
+      "description": "Pozo a 40 m de profundidad, 4 m³/h. Se requiere diseño, listado de equipos e instalación. Aceptamos propuestas de egresados y semilleros.",
+      "location": "Íquira, Huila",
+      "modality": "presencial",
+      "compensation": "Presupuesto: $12.000.000 COP",
+      "tags": [
+        "Bombeo solar",
+        "Diseño",
+        "Rural"
+      ],
+      "applicants": 3,
+      "applicantIds": [
+        "m-andres"
+      ],
+      "deadline": "2026-12-04",
+      "createdAt": "2026-11-14T00:00:00.000Z"
+    }
+  ],
+  "courses": [
+    {
+      "id": "course-001",
+      "title": "Certificación RETIE para diseñadores e instaladores",
+      "category": "retie",
+      "description": "Marco normativo del RETIE, requisitos de productos e instalaciones, declaración de cumplimiento, dictámenes de inspección y casos prácticos.",
+      "instructorId": "m-lucia",
+      "hours": 40,
+      "modality": "híbrido",
+      "level": "intermedio",
+      "price": "$450.000 COP · Estudiantes FET $250.000",
+      "startDate": "2026-11-28",
+      "certification": "Certificado FET en RETIE (40 h)",
+      "capacity": 40,
+      "enrolled": 24,
+      "enrolledIds": [
+        "m-carmelo",
+        "m-valentina"
+      ],
+      "createdAt": "2026-10-29T04:00:00.000Z"
+    },
+    {
+      "id": "course-002",
+      "title": "Diseño de instalaciones con NTC 2050",
+      "category": "ntc-2050",
+      "description": "Cálculo de conductores, canalizaciones, protecciones, puesta a tierra y tableros según el Código Eléctrico Colombiano.",
+      "instructorId": "m-lucia",
+      "hours": 32,
+      "modality": "virtual",
+      "level": "intermedio",
+      "price": "$380.000 COP · Estudiantes FET $220.000",
+      "startDate": "2026-12-05",
+      "certification": "Certificado FET en NTC 2050 (32 h)",
+      "capacity": 35,
+      "enrolled": 18,
+      "enrolledIds": [
+        "m-sebastian"
+      ],
+      "createdAt": "2026-10-30T00:00:00.000Z"
+    },
+    {
+      "id": "course-003",
+      "title": "Diseño y dimensionamiento de sistemas fotovoltaicos",
+      "category": "fotovoltaica",
+      "description": "Recurso solar, dimensionamiento on-grid y off-grid, selección de inversores, protecciones, simulación y legalización AGPE.",
+      "instructorId": "m-daniela",
+      "hours": 36,
+      "modality": "híbrido",
+      "level": "intermedio",
+      "price": "$420.000 COP · Estudiantes FET $240.000",
+      "startDate": "2026-12-02",
+      "certification": "Certificado FET en Energía Solar Fotovoltaica (36 h)",
+      "capacity": 30,
+      "enrolled": 22,
+      "enrolledIds": [
+        "m-carmelo",
+        "m-andres"
+      ],
+      "createdAt": "2026-10-31T06:00:00.000Z"
+    },
+    {
+      "id": "course-004",
+      "title": "AutoCAD Electrical aplicado a proyectos",
+      "category": "autocad-electrical",
+      "description": "Planos unifilares, esquemas de control, listas de materiales, bibliotecas de símbolos y plantillas para entrega de proyectos.",
+      "instructorId": "m-carlos",
+      "hours": 30,
+      "modality": "virtual",
+      "level": "básico",
+      "price": "$320.000 COP · Estudiantes FET $180.000",
+      "startDate": "2026-11-24",
+      "certification": "Certificado FET en AutoCAD Electrical (30 h)",
+      "capacity": 40,
+      "enrolled": 26,
+      "enrolledIds": [
+        "m-valentina"
+      ],
+      "createdAt": "2026-11-01T02:00:00.000Z"
+    },
+    {
+      "id": "course-005",
+      "title": "PLC y SCADA para automatización industrial",
+      "category": "plc-scada",
+      "description": "Programación de PLC en lógica de escalera, redes industriales, HMI y supervisión SCADA con práctica en el laboratorio de la FET.",
+      "instructorId": "m-hernan",
+      "hours": 48,
+      "modality": "presencial",
+      "level": "avanzado",
+      "price": "$520.000 COP · Estudiantes FET $300.000",
+      "startDate": "2026-12-12",
+      "certification": "Certificado FET en PLC y SCADA (48 h)",
+      "capacity": 25,
+      "enrolled": 16,
+      "enrolledIds": [
+        "m-andres"
+      ],
+      "createdAt": "2026-11-02T08:00:00.000Z"
+    },
+    {
+      "id": "course-006",
+      "title": "Eficiencia energética y gestión de la demanda",
+      "category": "otro",
+      "description": "Diagnóstico energético, medición, normas de eficiencia y estrategias de ahorro en edificios e industrias.",
+      "instructorId": "m-carlos",
+      "hours": 24,
+      "modality": "virtual",
+      "level": "básico",
+      "price": "$280.000 COP · Estudiantes FET $160.000",
+      "startDate": "2026-12-19",
+      "certification": "Certificado FET en Eficiencia Energética (24 h)",
+      "capacity": 45,
+      "enrolled": 12,
+      "enrolledIds": [],
+      "createdAt": "2026-11-04T10:00:00.000Z"
+    }
+  ],
+  "ads": [
+    {
+      "id": "ad-001",
+      "sponsor": "Voltex Suministros Eléctricos",
+      "sponsorMemberId": "m-voltex",
+      "kind": "proveedor",
+      "title": "Material eléctrico certificado, con entrega en 24 horas",
+      "body": "Cables, tableros, breakers y luminarias con certificado RETIE. Descuento para ingenieros y contratistas de la comunidad FET.",
+      "cta": "Pedir cotización",
+      "url": "https://voltex.example",
+      "color": "#DC2626",
+      "createdAt": "2026-11-06T12:00:00.000Z"
+    },
+    {
+      "id": "ad-002",
+      "sponsor": "Elektra Software",
+      "sponsorMemberId": "m-elektra",
+      "kind": "software",
+      "title": "Elektra CAD: cálculo de redes y cortocircuito sin complicaciones",
+      "body": "Licencia académica gratuita por un año para estudiantes de la FET. Genera memorias de cálculo listas para tu proyecto.",
+      "cta": "Solicitar licencia",
+      "url": "https://elektra.example",
+      "color": "#6366F1",
+      "createdAt": "2026-11-06T22:00:00.000Z"
+    },
+    {
+      "id": "ad-003",
+      "sponsor": "SolarSur Energía",
+      "sponsorMemberId": "m-solarsur",
+      "kind": "proveedor",
+      "title": "Ahorra hasta 90 % en tu factura con energía solar",
+      "body": "Diseño, instalación y legalización de sistemas fotovoltaicos para hogares, comercios e industrias en el sur del país.",
+      "cta": "Agendar visita técnica",
+      "url": "https://solarsur.example",
+      "color": "#F59E0B",
+      "createdAt": "2026-11-07T08:00:00.000Z"
+    },
+    {
+      "id": "ad-004",
+      "sponsor": "FET · Facultad de Ingeniería",
+      "kind": "evento",
+      "title": "Encuentro regional de Ingeniería Eléctrica · 5 de diciembre",
+      "body": "Conferencias, mesas de empleo y exposición de proyectos de grado. Inscripción gratuita.",
+      "cta": "Inscribirme",
+      "url": "https://fet.example/encuentro",
+      "color": "#0284C7",
+      "createdAt": "2026-11-07T18:00:00.000Z"
+    },
+    {
+      "id": "ad-005",
+      "sponsor": "Andina Contratistas Eléctricos",
+      "sponsorMemberId": "m-andina",
+      "kind": "proveedor",
+      "title": "Obras eléctricas MT/BT y alumbrado público llave en mano",
+      "body": "Más de 12 años construyendo redes y subestaciones en Huila, Caquetá y Putumayo, con cumplimiento RETIE y seguridad.",
+      "cta": "Conocer portafolio",
+      "url": "https://andina.example",
+      "color": "#EA580C",
+      "createdAt": "2026-11-08T04:00:00.000Z"
+    }
+  ]
+}

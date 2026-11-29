@@ -69,6 +69,23 @@ export default tseslint.config(
       'no-console': 'off',
     },
   },
+  // ---- Modo demostración: la API de server/ ejecutándose en el navegador (GitHub Pages) ----
+  {
+    files: ['demo/**/*.js'],
+    languageOptions: {
+      ecmaVersion: 2023,
+      sourceType: 'module',
+      globals: { ...globals.browser },
+    },
+    rules: {
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrors: 'none' }],
+      eqeqeq: ['error', 'smart'],
+    },
+  },
+  {
+    files: ['demo/**/*.d.ts'],
+    extends: [...tseslint.configs.recommended],
+  },
   {
     files: ['tests/**/*.{js,mjs,cjs}'],
     languageOptions: { globals: { ...globals.node, ...globals.vitest } },

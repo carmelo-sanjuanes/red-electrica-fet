@@ -23,6 +23,14 @@ export function isAuthError(err: unknown): err is ApiRequestError {
 
 const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
+/**
+ * Modo demostración (build con VITE_DEMO=1, p. ej. GitHub Pages): la API corre dentro del navegador
+ * con las mismas rutas de server/ sobre SQLite en WebAssembly. Se carga solo en ese build.
+ */
+const IS_DEMO = import.meta.env.VITE_DEMO === '1';
+const send = (path: string, init: RequestInit): Promise<Response> =>
+  IS_DEMO ? import('@demo-server').then((m) => m.demoFetch(path, init)) : fetch(path, init);
+
 export interface RequestOptions {
   signal?: AbortSignal;
 }
@@ -33,7 +41,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const body = init.body ?? (WRITE_METHODS.has(method) ? '{}' : undefined);
   let res: Response;
   try {
-    res = await fetch(path, {
+    res = await send(path, {
       ...init,
       method,
       body,

@@ -1,0 +1,179 @@
+// Modo demostración: la API de server/ corre dentro del navegador (sql.js + rutas reales),
+// para publicar la app en un hosting estático como GitHub Pages sin servidor propio.
+// Los datos viven solo en el navegador de cada visitante (localStorage).
+import initSqlJs from 'sql.js/dist/sql-wasm.js';
+import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url';
+import Database, { setSqlJs, setWriteListener } from './shims/better-sqlite3.js';
+import { Router } from './shims/express.js';
+import { DemoBuffer } from './shims/buffer.js';
+import { createSessionStore, sessionMiddleware, SESSION_COOKIE } from '../server/auth.js';
+import { migrate } from '../server/db.js';
+import { seedIfEmpty } from '../server/seed.js';
+import { HttpError } from '../server/util.js';
+import { authRoutes } from '../server/routes/auth.js';
+import { memberRoutes, postRoutes } from '../server/routes/community.js';
+import { channelRoutes, conversationRoutes, messageRoutes } from '../server/routes/messages.js';
+import { adRoutes, courseRoutes, jobRoutes } from '../server/routes/marketplace.js';
+import { forumRoutes } from '../server/routes/forum.js';
+import { reportRoutes, searchRoutes } from '../server/routes/moderation.js';
+
+const DB_KEY = 'rfet-demo-db-v1';
+const COOKIE_KEY = 'rfet-demo-sid';
+
+const storage = {
+  get(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  set(key, value) {
+    try {
+      if (value == null) localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+    } catch {
+      /* sin almacenamiento (modo privado): la demo sigue funcionando en memoria */
+    }
+  },
+};
+
+let saveTimer = null;
+function scheduleSave(db) {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => storage.set(DB_KEY, DemoBuffer.from(db.serialize()).toString('base64')), 400);
+}
+
+const passThrough = (_req, _res, next) => next();
+
+async function boot() {
+  setSqlJs(await initSqlJs({ locateFile: () => wasmUrl }));
+  const saved = storage.get(DB_KEY);
+  let db;
+  try {
+    db = new Database(':memory:', saved ? { data: DemoBuffer.from(saved, 'base64') } : {});
+    db.pragma('foreign_keys = ON');
+    migrate(db);
+  } catch {
+    storage.set(DB_KEY, null);
+    db = new Database(':memory:');
+    db.pragma('foreign_keys = ON');
+    migrate(db);
+  }
+  seedIfEmpty(db, 'db.json', { demoPasswords: true });
+  setWriteListener(scheduleSave);
+  scheduleSave(db);
+
+  const sessions = createSessionStore(db);
+  const ctx = { db, sessions, isProd: false, loginLimiter: passThrough, registerLimiter: passThrough };
+
+  const app = Router();
+  app.use(sessionMiddleware(ctx));
+  app.use('/api/auth', authRoutes(ctx));
+  app.use('/api/members', memberRoutes(ctx));
+  app.use('/api/posts', postRoutes(ctx));
+  app.use('/api/channels', channelRoutes(ctx));
+  app.use('/api/messages', messageRoutes(ctx));
+  app.use('/api/conversations', conversationRoutes(ctx));
+  app.use('/api/jobs', jobRoutes(ctx));
+  app.use('/api/courses', courseRoutes(ctx));
+  app.use('/api/ads', adRoutes(ctx));
+  app.use('/api/forum', forumRoutes(ctx));
+  app.use('/api/reports', reportRoutes(ctx));
+  app.use('/api/search', searchRoutes(ctx));
+  return app;
+}
+
+let appPromise = null;
+
+function errorBody(err) {
+  if (err instanceof HttpError) {
+    const body = { error: err.message };
+    if (err.fields && Object.keys(err.fields).length) body.fields = err.fields;
+    return [err.status, body];
+  }
+  console.error('[demo]', err);
+  return [500, { error: 'Error interno de la demostración. Recarga la página e inténtalo de nuevo.' }];
+}
+
+/** Igual que fetch(path, init) contra la API real, pero resuelto en el navegador. */
+export async function demoFetch(path, init = {}) {
+  appPromise ??= boot();
+  const app = await appPromise;
+  if (init.signal?.aborted) throw new DOMException('Abortado', 'AbortError');
+
+  const url = new URL(path, 'http://demo.local');
+  const query = {};
+  for (const [k, v] of url.searchParams) query[k] = k in query ? [].concat(query[k], v) : v;
+  let body = {};
+  if (typeof init.body === 'string' && init.body) {
+    try {
+      body = JSON.parse(init.body);
+    } catch {
+      return Response.json({ error: 'El cuerpo de la petición no es un JSON válido' }, { status: 400 });
+    }
+  }
+  const token = storage.get(COOKIE_KEY);
+  const req = {
+    method: (init.method ?? 'GET').toUpperCase(),
+    path: url.pathname,
+    originalUrl: url.pathname + url.search,
+    query,
+    body,
+    params: {},
+    cookies: token ? { [SESSION_COOKIE]: token } : {},
+    ip: '127.0.0.1',
+    headers: {},
+    get: () => undefined,
+  };
+
+  return new Promise((resolve) => {
+    let status = 200;
+    let finished = false;
+    const finish = (code, payload) => {
+      if (finished) return;
+      finished = true;
+      resolve(code === 204 ? new Response(null, { status: 204 }) : Response.json(payload ?? null, { status: code }));
+    };
+    const res = {
+      status(code) {
+        status = code;
+        return res;
+      },
+      json(payload) {
+        finish(status, payload);
+        return res;
+      },
+      send(payload) {
+        finish(status, payload);
+        return res;
+      },
+      sendStatus(code) {
+        finish(code, null);
+        return res;
+      },
+      cookie(name, value) {
+        if (name === SESSION_COOKIE) storage.set(COOKIE_KEY, value);
+        return res;
+      },
+      clearCookie(name) {
+        if (name === SESSION_COOKIE) storage.set(COOKIE_KEY, null);
+        return res;
+      },
+      setHeader() {},
+      set() {
+        return res;
+      },
+    };
+    app.handle(req, res, (err) => {
+      if (err) return finish(...errorBody(err));
+      finish(...errorBody(new HttpError(404, 'Ruta no encontrada')));
+    });
+  });
+}
+
+/** Borra los datos de la demostración y vuelve al estado inicial. */
+export function resetDemo() {
+  storage.set(DB_KEY, null);
+  storage.set(COOKIE_KEY, null);
+}

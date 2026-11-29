@@ -46,6 +46,17 @@ La base semilla incluye miembros de ejemplo de cada rol (estudiante, egresado, d
 ejemplo `carmelo.ruiz@fet.edu.co` (estudiante) o `cmendoza@fet.edu.co` (docente). Todos los miembros semilla usan la
 contraseña demo **`FET-demo-2026`**. Es solo para desarrollo: nunca la uses en un despliegue público.
 
+### Demo publicada en GitHub Pages
+
+El flujo `.github/workflows/pages.yml` publica la app en `https://<usuario>.github.io/red-electrica-fet/` en cada push a
+`main`. Como GitHub Pages solo sirve archivos estáticos, ese build (`VITE_DEMO=1`) incluye la propia API de `server/`
+ejecutándose en el navegador: las mismas rutas y consultas, sobre SQLite compilado a WebAssembly (`sql.js`), con
+sustitutos de los módulos de Node en `demo/shims/`. Cada visitante tiene su propia copia de los datos semilla, guardada
+solo en su navegador: lo que publica no lo ven los demás. Para una comunidad real con datos compartidos hace falta
+desplegar el servidor Express (o migrar a Supabase, ver la hoja de ruta).
+
+Activación (una sola vez): Settings → Pages → Build and deployment → Source: **GitHub Actions**.
+
 ## Scripts
 
 | Script                   | Descripción                                                               |

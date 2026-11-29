@@ -1,0 +1,317 @@
+// Esquemas zod para validar las entradas en el borde de la API.
+import { z } from 'zod';
+import { HttpError } from './util.js';
+
+z.config(z.locales.es());
+
+// ---- Catálogos ----
+export const ROLES = ['estudiante', 'egresado', 'docente', 'empresa', 'contratista'];
+// El rol docente habilita validar respuestas técnicas: lo asigna un moderador, no el autorregistro.
+export const SELF_REGISTER_ROLES = ['estudiante', 'egresado', 'empresa', 'contratista'];
+export const POST_CATEGORIES = ['noticia', 'anuncio-fet', 'retie-creg', 'renovables', 'evento'];
+export const JOB_KINDS = ['empleo', 'oferta', 'demanda'];
+export const JOB_MODALITIES = ['presencial', 'remoto', 'híbrido'];
+export const COURSE_CATEGORIES = ['retie', 'ntc-2050', 'fotovoltaica', 'autocad-electrical', 'plc-scada', 'otro'];
+export const COURSE_MODALITIES = ['presencial', 'virtual', 'híbrido'];
+export const LEVELS = ['básico', 'intermedio', 'avanzado'];
+export const AD_KINDS = ['proveedor', 'software', 'evento'];
+export const FORUM_CATEGORIES = [
+  'retie',
+  'retilap',
+  'creg',
+  'puesta-a-tierra',
+  'protecciones',
+  'fotovoltaica',
+  'general',
+];
+export const REPORT_TARGETS = ['post', 'comment', 'job', 'course', 'ad', 'message', 'member', 'thread', 'reply'];
+
+export const LIMITS = { title: 140, body: 5000, message: 2000, tagCount: 8, tagLength: 30, short: 120, comment: 2000 };
+
+// ---- Piezas reutilizables ----
+
+/** Convierte '' (o solo espacios) en undefined para campos opcionales. */
+const emptyToUndefined = (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v);
+
+const text = (label, max, min = 1) =>
+  z
+    .string({ error: `${label} debe ser texto` })
+    .trim()
+    .min(min, min <= 1 ? `${label} es obligatorio` : `${label} debe tener al menos ${min} caracteres`)
+    .max(max, `${label} admite máximo ${max} caracteres`);
+
+const optionalText = (label, max) =>
+  z.preprocess(
+    emptyToUndefined,
+    z
+      .string({ error: `${label} debe ser texto` })
+      .trim()
+      .max(max, `${label} admite máximo ${max} caracteres`)
+      .optional(),
+  );
+
+const oneOf = (label, values) => z.enum(values, { error: `${label} debe ser uno de: ${values.join(', ')}` });
+
+const optionalOneOf = (label, values) => z.preprocess(emptyToUndefined, oneOf(label, values).optional());
+
+const tags = (label = 'Las etiquetas', maxCount = LIMITS.tagCount, maxLen = LIMITS.tagLength) =>
+  z
+    .array(
+      z
+        .string({ error: 'Cada etiqueta debe ser texto' })
+        .trim()
+        .min(1, 'Hay una etiqueta vacía')
+        .max(maxLen, `Cada etiqueta admite máximo ${maxLen} caracteres`),
+      { error: `${label} deben ser una lista` },
+    )
+    .max(maxCount, `Máximo ${maxCount} etiquetas`)
+    .transform((list) => [...new Set(list)])
+    .optional()
+    .default([]);
+
+const positiveInt = (label, max) =>
+  z.preprocess(
+    (v) => (v === '' || v === null ? undefined : typeof v === 'string' && /^\d+$/.test(v.trim()) ? Number(v) : v),
+    z
+      .number({ error: `${label} debe ser un número` })
+      .int(`${label} debe ser un número entero`)
+      .positive(`${label} debe ser mayor que cero`)
+      .max(max, `${label} admite máximo ${max}`)
+      .optional(),
+  );
+
+const isoDate = (label) =>
+  z.preprocess(
+    emptyToUndefined,
+    z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}(T[\d:.]+Z?)?$/, `${label} debe tener formato AAAA-MM-DD`)
+      .refine((v) => !Number.isNaN(Date.parse(v)), `${label} no es una fecha válida`)
+      .optional(),
+  );
+
+const httpUrl = z.preprocess(
+  emptyToUndefined,
+  z
+    .string({ error: 'El enlace debe ser texto' })
+    .trim()
+    .max(500, 'El enlace admite máximo 500 caracteres')
+    .refine((v) => {
+      try {
+        const u = new URL(v);
+        return (u.protocol === 'http:' || u.protocol === 'https:') && Boolean(u.hostname);
+      } catch {
+        return false;
+      }
+    }, 'El enlace debe empezar por http:// o https://')
+    .optional(),
+);
+
+const hexColor = z.preprocess(
+  emptyToUndefined,
+  z
+    .string({ error: 'El color debe ser texto' })
+    .trim()
+    .regex(/^#[0-9A-Fa-f]{6}$/, 'El color debe tener formato hexadecimal #RRGGBB')
+    .transform((v) => v.toUpperCase())
+    .optional(),
+);
+
+const id = (label) =>
+  z
+    .string({ error: `${label} es obligatorio` })
+    .trim()
+    .min(1, `${label} es obligatorio`)
+    .max(80, `${label} no es válido`);
+
+// ---- Autenticación y perfil ----
+
+export const registerSchema = z.object({
+  name: text('El nombre', 100, 3),
+  email: z
+    .string({ error: 'El correo es obligatorio' })
+    .trim()
+    .toLowerCase()
+    .max(160, 'El correo admite máximo 160 caracteres')
+    .pipe(z.email('Escribe un correo válido')),
+  password: z
+    .string({ error: 'La contraseña es obligatoria' })
+    .min(10, 'La contraseña debe tener al menos 10 caracteres')
+    .max(200, 'La contraseña admite máximo 200 caracteres'),
+  role: oneOf('El rol', SELF_REGISTER_ROLES),
+  headline: optionalText('El titular', LIMITS.title),
+  organization: optionalText('La organización', LIMITS.short),
+  location: optionalText('La ubicación', LIMITS.short),
+});
+
+export const loginSchema = z.object({
+  email: z
+    .string({ error: 'El correo es obligatorio' })
+    .trim()
+    .toLowerCase()
+    .min(1, 'El correo es obligatorio')
+    .max(160),
+  password: z.string({ error: 'La contraseña es obligatoria' }).min(1, 'La contraseña es obligatoria').max(200),
+});
+
+export const updateProfileSchema = z
+  .object({
+    headline: z.string().trim().max(LIMITS.title, `El titular admite máximo ${LIMITS.title} caracteres`).optional(),
+    bio: z.string().trim().max(1000, 'La biografía admite máximo 1000 caracteres').optional(),
+    skills: z
+      .array(z.string().trim().min(1, 'Hay una habilidad vacía').max(40, 'Cada habilidad admite máximo 40 caracteres'))
+      .max(12, 'Máximo 12 habilidades')
+      .transform((l) => [...new Set(l)])
+      .optional(),
+    location: z.string().trim().max(LIMITS.short, `La ubicación admite máximo ${LIMITS.short} caracteres`).optional(),
+    organization: z
+      .string()
+      .trim()
+      .max(LIMITS.short, `La organización admite máximo ${LIMITS.short} caracteres`)
+      .optional(),
+    online: z.boolean({ error: 'online debe ser verdadero o falso' }).optional(),
+  })
+  .refine((o) => Object.values(o).some((v) => v !== undefined), 'No hay cambios para guardar');
+
+// ---- Publicaciones ----
+
+export const createPostSchema = z.object({
+  category: optionalOneOf('La categoría', POST_CATEGORIES).default('noticia'),
+  title: text('El título', LIMITS.title),
+  body: text('El contenido', LIMITS.body),
+  tags: tags(),
+});
+
+export const createCommentSchema = z.object({ text: text('El comentario', LIMITS.comment) });
+
+// ---- Mensajes ----
+
+export const createMessageSchema = z
+  .object({
+    text: text('El mensaje', LIMITS.message),
+    channelId: optionalText('El canal', 80),
+    toUserId: optionalText('El destinatario', 80),
+    // Compatibilidad con el cliente anterior: se deduce toUserId del par.
+    dmUserA: optionalText('dmUserA', 80),
+    dmUserB: optionalText('dmUserB', 80),
+  })
+  .refine((o) => o.channelId || o.toUserId || (o.dmUserA && o.dmUserB), {
+    message: 'Indica un canal (channelId) o un destinatario (toUserId)',
+    path: ['channelId'],
+  })
+  .refine((o) => !(o.channelId && o.toUserId), {
+    message: 'Envía channelId o toUserId, no ambos',
+    path: ['channelId'],
+  });
+
+export const messagesQuerySchema = z.object({
+  channelId: optionalText('El canal', 80),
+  withUser: optionalText('El usuario', 80),
+  dmUserA: optionalText('dmUserA', 80),
+  dmUserB: optionalText('dmUserB', 80),
+  after: z.preprocess(
+    emptyToUndefined,
+    z
+      .string()
+      .refine((v) => !Number.isNaN(Date.parse(v)), 'after debe ser una fecha ISO 8601')
+      .optional(),
+  ),
+  limit: positiveInt('limit', 500),
+});
+
+// ---- Empleos ----
+
+export const createJobSchema = z.object({
+  kind: oneOf('El tipo', JOB_KINDS),
+  title: text('El título', LIMITS.title),
+  company: optionalText('La empresa', LIMITS.short),
+  description: text('La descripción', LIMITS.body),
+  location: optionalText('La ubicación', LIMITS.short),
+  modality: optionalOneOf('La modalidad', JOB_MODALITIES).default('presencial'),
+  compensation: optionalText('La compensación', LIMITS.short),
+  tags: tags(),
+  deadline: isoDate('La fecha límite'),
+});
+
+// ---- Cursos ----
+
+export const createCourseSchema = z.object({
+  title: text('El título', LIMITS.title),
+  category: optionalOneOf('La categoría', COURSE_CATEGORIES).default('otro'),
+  description: text('La descripción', LIMITS.body),
+  hours: positiveInt('Las horas', 2000).default(20),
+  modality: optionalOneOf('La modalidad', COURSE_MODALITIES).default('virtual'),
+  level: optionalOneOf('El nivel', LEVELS).default('básico'),
+  price: optionalText('El precio', LIMITS.short).default('Por definir'),
+  startDate: isoDate('La fecha de inicio'),
+  certification: optionalText('La certificación', LIMITS.title).default('Certificado de asistencia FET'),
+  capacity: positiveInt('El cupo', 10000).default(30),
+});
+
+// ---- Anuncios ----
+
+export const createAdSchema = z.object({
+  sponsor: optionalText('El patrocinador', LIMITS.short),
+  kind: optionalOneOf('El tipo de anuncio', AD_KINDS).default('proveedor'),
+  title: text('El título', LIMITS.title),
+  body: text('El texto del anuncio', 500),
+  cta: optionalText('El llamado a la acción', 40).default('Conocer más'),
+  url: httpUrl,
+  color: hexColor.default('#0284C7'),
+});
+
+// ---- Foros ----
+
+export const forumThreadsQuerySchema = z.object({
+  category: optionalOneOf('La categoría', FORUM_CATEGORIES),
+  q: optionalText('La búsqueda', 100),
+  sort: optionalOneOf('El orden', ['recent', 'top']).default('recent'),
+});
+
+export const createThreadSchema = z.object({
+  category: oneOf('La categoría', FORUM_CATEGORIES),
+  title: text('El título', LIMITS.title, 8),
+  body: text('La descripción', LIMITS.body, 10),
+  tags: tags(),
+});
+
+export const createReplySchema = z.object({ body: text('La respuesta', LIMITS.body) });
+
+export const voteSchema = z.object({
+  targetType: oneOf('El tipo de objetivo', ['thread', 'reply']),
+  targetId: id('El objetivo'),
+  value: z.union([z.literal(1), z.literal(-1), z.literal(0)], { error: 'El voto debe ser 1, -1 o 0' }),
+});
+
+// ---- Moderación y búsqueda ----
+
+export const createReportSchema = z.object({
+  targetType: oneOf('El tipo de contenido', REPORT_TARGETS),
+  targetId: id('El contenido'),
+  reason: text('El motivo', 500, 5),
+});
+
+export const searchQuerySchema = z.object({
+  q: z
+    .string({ error: 'Escribe al menos 2 caracteres para buscar' })
+    .trim()
+    .min(2, 'Escribe al menos 2 caracteres para buscar')
+    .max(100, 'La búsqueda admite máximo 100 caracteres'),
+});
+
+// ---- Ayudante ----
+
+/** Valida `input` con `schema`; lanza HttpError 400 con { error, fields } si falla. */
+export function parse(schema, input) {
+  const result = schema.safeParse(input ?? {});
+  if (result.success) return result.data;
+  const fields = {};
+  for (const issue of result.error.issues) {
+    const key = issue.path.length ? issue.path.map(String).join('.') : '_';
+    if (!(key in fields)) fields[key] = issue.message;
+  }
+  const first = result.error.issues[0];
+  const message = first?.message ?? 'Revisa los datos enviados';
+  throw new HttpError(400, message, fields);
+}

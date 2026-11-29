@@ -1,0 +1,283 @@
+// Consultas y serialización: convierte filas SQLite al contrato JSON que usa el frontend.
+import { groupBy, parseJsonArray, placeholders } from './util.js';
+
+// ---- Miembros ----
+
+/** Miembro público. El correo solo se incluye para el propio usuario (viewerId). */
+export function serializeMember(row, viewerId) {
+  if (!row) return null;
+  const m = {
+    id: row.id,
+    name: row.name,
+    role: row.role,
+    headline: row.headline,
+    location: row.location,
+    bio: row.bio,
+    skills: parseJsonArray(row.skills),
+    color: row.color,
+    online: Boolean(row.online),
+    isModerator: Boolean(row.is_moderator),
+    joinedAt: row.joined_at,
+  };
+  if (row.organization) m.organization = row.organization;
+  if (viewerId && viewerId === row.id) m.email = row.email;
+  return m;
+}
+
+export const getMemberRow = (db, id) => db.prepare('SELECT * FROM members WHERE id = ?').get(id);
+
+// ---- Publicaciones ----
+
+export function serializePosts(db, rows) {
+  if (rows.length === 0) return [];
+  const ids = rows.map((r) => r.id);
+  const likes = groupBy(
+    db
+      .prepare(
+        `SELECT post_id, member_id FROM post_likes WHERE post_id IN (${placeholders(ids.length)}) ORDER BY created_at, rowid`,
+      )
+      .all(...ids),
+    'post_id',
+  );
+  const comments = groupBy(
+    db
+      .prepare(`SELECT * FROM comments WHERE post_id IN (${placeholders(ids.length)}) ORDER BY created_at, rowid`)
+      .all(...ids),
+    'post_id',
+  );
+  return rows.map((r) => {
+    const likedBy = (likes.get(r.id) ?? []).map((l) => l.member_id);
+    return {
+      id: r.id,
+      authorId: r.author_id,
+      category: r.category,
+      title: r.title,
+      body: r.body,
+      tags: parseJsonArray(r.tags),
+      likes: likedBy.length,
+      likedBy,
+      comments: (comments.get(r.id) ?? []).map((c) => ({
+        id: c.id,
+        authorId: c.author_id,
+        text: c.text,
+        createdAt: c.created_at,
+      })),
+      createdAt: r.created_at,
+    };
+  });
+}
+
+export function getPost(db, id) {
+  const row = db.prepare('SELECT * FROM posts WHERE id = ?').get(id);
+  return row ? serializePosts(db, [row])[0] : null;
+}
+
+// ---- Mensajes ----
+
+export const serializeMessage = (r) => ({
+  id: r.id,
+  channelId: r.channel_id ?? null,
+  dmUserA: r.dm_user_a ?? null,
+  dmUserB: r.dm_user_b ?? null,
+  senderId: r.sender_id,
+  text: r.text,
+  createdAt: r.created_at,
+});
+
+// ---- Empleos ----
+
+export function serializeJobs(db, rows) {
+  if (rows.length === 0) return [];
+  const ids = rows.map((r) => r.id);
+  const apps = groupBy(
+    db
+      .prepare(
+        `SELECT job_id, member_id FROM job_applications WHERE job_id IN (${placeholders(ids.length)}) ORDER BY created_at, rowid`,
+      )
+      .all(...ids),
+    'job_id',
+  );
+  return rows.map((r) => {
+    const applicantIds = (apps.get(r.id) ?? []).map((a) => a.member_id);
+    const job = {
+      id: r.id,
+      kind: r.kind,
+      title: r.title,
+      company: r.company,
+      postedBy: r.posted_by,
+      description: r.description,
+      location: r.location,
+      modality: r.modality,
+      tags: parseJsonArray(r.tags),
+      applicants: r.applicants_base + applicantIds.length,
+      applicantIds,
+      createdAt: r.created_at,
+    };
+    if (r.compensation) job.compensation = r.compensation;
+    if (r.deadline) job.deadline = r.deadline;
+    return job;
+  });
+}
+
+export function getJob(db, id) {
+  const row = db.prepare('SELECT * FROM jobs WHERE id = ?').get(id);
+  return row ? serializeJobs(db, [row])[0] : null;
+}
+
+// ---- Cursos ----
+
+export function serializeCourses(db, rows) {
+  if (rows.length === 0) return [];
+  const ids = rows.map((r) => r.id);
+  const enr = groupBy(
+    db
+      .prepare(
+        `SELECT course_id, member_id FROM enrollments WHERE course_id IN (${placeholders(ids.length)}) ORDER BY created_at, rowid`,
+      )
+      .all(...ids),
+    'course_id',
+  );
+  return rows.map((r) => {
+    const enrolledIds = (enr.get(r.id) ?? []).map((e) => e.member_id);
+    return {
+      id: r.id,
+      title: r.title,
+      category: r.category,
+      description: r.description,
+      instructorId: r.instructor_id,
+      hours: r.hours,
+      modality: r.modality,
+      level: r.level,
+      price: r.price,
+      startDate: r.start_date,
+      certification: r.certification,
+      capacity: r.capacity,
+      enrolled: r.enrolled_base + enrolledIds.length,
+      enrolledIds,
+      createdAt: r.created_at,
+    };
+  });
+}
+
+export function getCourse(db, id) {
+  const row = db.prepare('SELECT * FROM courses WHERE id = ?').get(id);
+  return row ? serializeCourses(db, [row])[0] : null;
+}
+
+// ---- Anuncios ----
+
+export function serializeAd(r) {
+  const ad = {
+    id: r.id,
+    sponsor: r.sponsor,
+    kind: r.kind,
+    title: r.title,
+    body: r.body,
+    cta: r.cta,
+    url: r.url,
+    color: r.color,
+    createdAt: r.created_at,
+  };
+  if (r.sponsor_member_id) ad.sponsorMemberId = r.sponsor_member_id;
+  return ad;
+}
+
+// ---- Foros ----
+
+function voteTotals(db, type, ids, viewerId) {
+  const scores = new Map();
+  const mine = new Map();
+  if (ids.length === 0) return { scores, mine };
+  for (const r of db
+    .prepare(
+      `SELECT target_id, COALESCE(SUM(value), 0) AS score FROM votes WHERE target_type = ? AND target_id IN (${placeholders(ids.length)}) GROUP BY target_id`,
+    )
+    .all(type, ...ids))
+    scores.set(r.target_id, r.score);
+  if (viewerId) {
+    for (const r of db
+      .prepare(
+        `SELECT target_id, value FROM votes WHERE member_id = ? AND target_type = ? AND target_id IN (${placeholders(ids.length)})`,
+      )
+      .all(viewerId, type, ...ids))
+      mine.set(r.target_id, r.value);
+  }
+  return { scores, mine };
+}
+
+export function serializeThreads(db, rows, viewerId) {
+  if (rows.length === 0) return [];
+  const ids = rows.map((r) => r.id);
+  const { scores, mine } = voteTotals(db, 'thread', ids, viewerId);
+  const stats = new Map(
+    db
+      .prepare(
+        `SELECT thread_id, COUNT(*) AS reply_count, MAX(validated_at IS NOT NULL) AS has_validated, MAX(created_at) AS last_reply_at
+         FROM forum_replies WHERE thread_id IN (${placeholders(ids.length)}) GROUP BY thread_id`,
+      )
+      .all(...ids)
+      .map((s) => [s.thread_id, s]),
+  );
+  return rows.map((r) => {
+    const s = stats.get(r.id);
+    return {
+      id: r.id,
+      category: r.category,
+      title: r.title,
+      body: r.body,
+      tags: parseJsonArray(r.tags),
+      authorId: r.author_id,
+      replyCount: s?.reply_count ?? 0,
+      score: scores.get(r.id) ?? 0,
+      myVote: viewerId ? (mine.get(r.id) ?? 0) : null,
+      hasValidated: Boolean(s?.has_validated),
+      lastActivityAt: s?.last_reply_at && s.last_reply_at > r.created_at ? s.last_reply_at : r.created_at,
+      createdAt: r.created_at,
+      updatedAt: r.updated_at,
+    };
+  });
+}
+
+export function serializeReplies(db, rows, viewerId) {
+  const ids = rows.map((r) => r.id);
+  const { scores, mine } = voteTotals(db, 'reply', ids, viewerId);
+  return rows.map((r) => ({
+    id: r.id,
+    threadId: r.thread_id,
+    authorId: r.author_id,
+    body: r.body,
+    score: scores.get(r.id) ?? 0,
+    myVote: viewerId ? (mine.get(r.id) ?? 0) : null,
+    validated: Boolean(r.validated_at),
+    validatedBy: r.validated_by ?? null,
+    validatedAt: r.validated_at ?? null,
+    createdAt: r.created_at,
+  }));
+}
+
+/** Validada primero, luego mayor puntaje, luego más antigua. */
+export function sortReplies(replies) {
+  return [...replies].sort(
+    (a, b) => Number(b.validated) - Number(a.validated) || b.score - a.score || a.createdAt.localeCompare(b.createdAt),
+  );
+}
+
+export function getThreadDetail(db, id, viewerId) {
+  const row = db.prepare('SELECT * FROM forum_threads WHERE id = ?').get(id);
+  if (!row) return null;
+  const [thread] = serializeThreads(db, [row], viewerId);
+  const replyRows = db.prepare('SELECT * FROM forum_replies WHERE thread_id = ? ORDER BY created_at, rowid').all(id);
+  return { thread, replies: sortReplies(serializeReplies(db, replyRows, viewerId)) };
+}
+
+// ---- Reportes ----
+
+export const serializeReport = (r) => ({
+  id: r.id,
+  reporterId: r.reporter_id,
+  targetType: r.target_type,
+  targetId: r.target_id,
+  reason: r.reason,
+  status: r.status,
+  createdAt: r.created_at,
+});

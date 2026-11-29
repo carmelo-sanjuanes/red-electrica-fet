@@ -1,4 +1,4 @@
-// ESLint 9 (flat config) — Red Eléctrica FET
+// ESLint 9 (flat config) — Comunidad Eléctrica FET
 // - TypeScript + React (src/**): typescript-eslint recommended, react-hooks y jsx-a11y en modo estricto.
 // - Node (server/**, tests/**, scripts/**, configs): globals de Node.
 import js from '@eslint/js';

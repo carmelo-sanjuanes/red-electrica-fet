@@ -43,7 +43,7 @@ test.describe('Visitante', () => {
     await expect(main.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(main.getByRole('article').first()).toBeVisible();
     await expect(loginButton(page)).toBeVisible();
-    await expect(page).toHaveTitle('Noticias y actualizaciones · Red Eléctrica FET');
+    await expect(page).toHaveTitle('Noticias y actualizaciones · Comunidad Eléctrica FET');
   });
 
   test('"Me gusta" sin sesión abre el diálogo de ingreso, Escape lo cierra y devuelve el foco', async ({ page }) => {
@@ -112,13 +112,13 @@ test('ingresar, ver el nombre, tema Campo, foros con Atrás y cerrar sesión', a
     const nav = await visibleNavigation(page);
     await nav.getByRole('link', { name: /^Foros/ }).click();
     await expect(page).toHaveURL(/#\/foros$/);
-    await expect(page).toHaveTitle('Foros técnicos · Red Eléctrica FET');
+    await expect(page).toHaveTitle('Foros técnicos · Comunidad Eléctrica FET');
     await expect(nav.getByRole('link', { name: /^Foros/ })).toHaveAttribute('aria-current', 'page');
     await expect(page.getByRole('main')).toBeFocused();
 
     await page.goBack();
     await expect(page).toHaveURL(/#\/inicio$/);
-    await expect(page).toHaveTitle('Noticias y actualizaciones · Red Eléctrica FET');
+    await expect(page).toHaveTitle('Noticias y actualizaciones · Comunidad Eléctrica FET');
     await expect(nav.getByRole('link', { name: /^(Noticias|Inicio)/ })).toHaveAttribute('aria-current', 'page');
 
     await page.goForward();
@@ -137,7 +137,7 @@ test('ingresar, ver el nombre, tema Campo, foros con Atrás y cerrar sesión', a
 test('un enlace directo a un hilo abre #/foros/<id>', async ({ page }) => {
   await page.goto('/#/foros/thread-001');
   await waitForAppReady(page);
-  await expect(page).toHaveTitle('Foros técnicos · Red Eléctrica FET');
+  await expect(page).toHaveTitle('Foros técnicos · Comunidad Eléctrica FET');
   const nav = await visibleNavigation(page);
   await expect(nav.getByRole('link', { name: /^Foros/ })).toHaveAttribute('aria-current', 'page');
 });

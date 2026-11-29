@@ -30,7 +30,7 @@ export const VIEW_TITLE: Record<ViewId, string> = {
   ads: 'Aliados patrocinados',
 };
 
-export const SITE_NAME = 'Red Eléctrica FET';
+export const SITE_NAME = 'Comunidad Eléctrica FET';
 
 const SLUG_TO_VIEW = new Map<string, ViewId>(
   (Object.entries(VIEW_SLUG) as [ViewId, string][]).map(([view, slug]) => [slug, view]),
@@ -68,7 +68,7 @@ export function sameRoute(a: Route, b: Route): boolean {
   return a.view === b.view && (a.threadId ?? null) === (b.threadId ?? null);
 }
 
-/** "Foros técnicos · Red Eléctrica FET". */
+/** "Foros técnicos · Comunidad Eléctrica FET". */
 export function documentTitle(route: Route): string {
   return `${VIEW_TITLE[route.view]} · ${SITE_NAME}`;
 }

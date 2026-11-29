@@ -1,4 +1,4 @@
-// Tipos compartidos entre la API (server/app.js, ver docs/API.md) y la interfaz de Red Eléctrica FET.
+// Tipos compartidos entre la API (server/app.js, ver docs/API.md) y la interfaz de Comunidad Eléctrica FET.
 //
 // Autenticación por cookie httpOnly "rfet_sid": el servidor toma el autor de la sesión e IGNORA
 // authorId/senderId/postedBy/instructorId/userId/sponsorMemberId del cuerpo. Esos campos se

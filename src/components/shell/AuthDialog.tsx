@@ -193,7 +193,7 @@ function AuthDialogInner({ initialTab = 'login', reason, onClose, onAuthenticate
       >
         <div className="modal-head">
           <h2 id={titleId} className="modal-title">
-            {isLogin ? 'Ingresar a Red Eléctrica FET' : 'Crear tu cuenta'}
+            {isLogin ? 'Ingresar a Comunidad Eléctrica FET' : 'Crear tu cuenta'}
           </h2>
           <button type="button" className="icon-btn plain modal-close" onClick={onClose}>
             <X size={20} aria-hidden="true" />

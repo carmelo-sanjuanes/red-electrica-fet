@@ -65,8 +65,10 @@ describe('toHash', () => {
 });
 
 describe('documentTitle', () => {
-  it('compone "<vista> · Red Eléctrica FET"', () => {
-    expect(documentTitle({ view: 'forum', threadId: null })).toBe('Foros técnicos · Red Eléctrica FET');
-    expect(documentTitle({ view: 'feed', threadId: null })).toBe('Noticias y actualizaciones · Red Eléctrica FET');
+  it('compone "<vista> · Comunidad Eléctrica FET"', () => {
+    expect(documentTitle({ view: 'forum', threadId: null })).toBe('Foros técnicos · Comunidad Eléctrica FET');
+    expect(documentTitle({ view: 'feed', threadId: null })).toBe(
+      'Noticias y actualizaciones · Comunidad Eléctrica FET',
+    );
   });
 });

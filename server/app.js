@@ -1,4 +1,4 @@
-// Construye la aplicación Express de Red Eléctrica FET (sin escuchar en un puerto).
+// Construye la aplicación Express de Comunidad Eléctrica FET (sin escuchar en un puerto).
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import fs from 'node:fs';

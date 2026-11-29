@@ -55,7 +55,7 @@ function Brand() {
         <Zap size={22} strokeWidth={2.4} />
       </span>
       <span>
-        <span className="brand-name">Red Eléctrica FET</span>
+        <span className="brand-name">Comunidad Eléctrica FET</span>
         <br />
         <span className="brand-tagline">Ingeniería Eléctrica y grupos de interés</span>
       </span>

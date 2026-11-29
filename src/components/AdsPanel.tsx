@@ -138,7 +138,7 @@ export default function AdsPanel({
             <h1 id="ads-title" className="view-title">
               Aliados de la comunidad
             </h1>
-            <p className="view-subtitle">Proveedores, software y eventos que apoyan a la Red Eléctrica FET.</p>
+            <p className="view-subtitle">Proveedores, software y eventos que apoyan a la Comunidad Eléctrica FET.</p>
           </div>
         </header>
         <div className="stack">

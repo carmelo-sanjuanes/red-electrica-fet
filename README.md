@@ -1,4 +1,4 @@
-# Red Eléctrica FET
+# Comunidad Eléctrica FET
 
 Comunidad web del sector eléctrico colombiano: conecta a estudiantes, egresados, docentes, empresas y contratistas de
 Ingeniería Eléctrica de la FET con empleo, servicios, conocimiento técnico y capacitación. Está pensada para usarse

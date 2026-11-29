@@ -14,7 +14,7 @@ const base: Member = {
   skills: [],
   color: '#15803D',
   online: true,
-  isModerator: false,
+  isModerator: false, isVerified: true,
   joinedAt: '2026-01-01T00:00:00.000Z',
 };
 
@@ -24,6 +24,7 @@ describe('canCompose', () => {
   it('limita anuncios y cursos por rol', () => {
     expect(canCompose('ad', base)).toBe(false);
     expect(canCompose('ad', { ...base, role: 'empresa' })).toBe(true);
+    expect(canCompose('ad', { ...base, role: 'empresa', isVerified: false })).toBe(false);
     expect(canCompose('ad', { ...base, isModerator: true })).toBe(true);
     expect(canCompose('course', { ...base, role: 'docente' })).toBe(true);
     expect(canCompose('course', base)).toBe(false);

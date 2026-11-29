@@ -312,14 +312,22 @@ function buildRequest(kind: ComposerKind, a: Record<string, string>): { path: st
 
 /** Anuncios: rol empresa o moderación. Cursos: docente, empresa o moderación. */
 export function canCompose(kind: ComposerKind, me: Member | null): boolean {
-  if (kind === 'ad') return !!me && (me.role === 'empresa' || me.isModerator);
-  if (kind === 'course') return !!me && (me.role === 'docente' || me.role === 'empresa' || me.isModerator);
+  const verifiedCompany = !!me && me.role === 'empresa' && me.isVerified;
+  if (kind === 'ad') return !!me && (verifiedCompany || me.isModerator);
+  if (kind === 'course') return !!me && (me.role === 'docente' || verifiedCompany || me.isModerator);
   return true;
 }
 
+/** "Anuncio de la FET" solo lo publican docentes o la moderación (el servidor también lo exige). */
+function visibleQuestion(q: Question, me: Member | null): Question {
+  if (q.key !== 'category' || !q.options) return q;
+  const canAnnounce = !!me && (me.role === 'docente' || me.isModerator);
+  return canAnnounce ? q : { ...q, options: q.options.filter((o) => o.value !== 'anuncio-fet') };
+}
+
 const DENIED_COPY: Partial<Record<ComposerKind, string>> = {
-  ad: 'Los anuncios de aliados los publican las cuentas de empresa o la moderación de la comunidad.',
-  course: 'Los cursos los publican docentes, empresas aliadas o la moderación de la comunidad.',
+  ad: 'Los anuncios de aliados los publican las empresas verificadas por la moderación de la comunidad.',
+  course: 'Los cursos los publican docentes, empresas aliadas verificadas o la moderación de la comunidad.',
 };
 
 function maxLengthFor(kind: ComposerKind, q: Question): number | undefined {
@@ -682,7 +690,7 @@ function ComposerDialog({ initialKind, me, onClose, onPublished, onRequireAuth }
           <QuestionStage
             key={`${kind}-${question.key}`}
             kind={kind}
-            question={question}
+            question={visibleQuestion(question, me)}
             initialValue={answers[question.key] ?? ''}
             selected={answers[question.key]}
             serverError={fieldErrors[question.key]}

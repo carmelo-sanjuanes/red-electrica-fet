@@ -22,6 +22,8 @@ export interface Member {
   email?: string;
   /** Moderador de la comunidad (puede borrar contenido ajeno, validar respuestas y ver reportes). */
   isModerator: boolean;
+  /** Cuenta verificada por la moderación (habilita anuncios y cursos de empresas) */
+  isVerified: boolean;
   joinedAt: string;
 }
 

@@ -2,7 +2,7 @@
 import { Router } from 'express';
 import { canModerate, requireAuth } from '../auth.js';
 import { getMemberRow, getPost, serializeMember, serializePosts } from '../models.js';
-import { forbidden, newId, notFound, now } from '../util.js';
+import { HttpError, forbidden, newId, notFound, now } from '../util.js';
 import { ROLES, POST_CATEGORIES, createCommentSchema, createPostSchema, parse } from '../validation.js';
 
 const listLimit = (v, def = 100, max = 200) => {
@@ -18,6 +18,17 @@ export function memberRoutes({ db }) {
       ? db.prepare('SELECT * FROM members WHERE role = ? ORDER BY rowid').all(role)
       : db.prepare('SELECT * FROM members ORDER BY rowid').all();
     res.json(rows.map((m) => serializeMember(m, req.user?.id)));
+  });
+
+  // Moderación: verificar (o retirar la verificación de) una cuenta. Habilita anuncios y cursos de empresas.
+  r.post('/:id/verify', (req, res) => {
+    if (!req.user) throw new HttpError(401, 'Inicia sesión para continuar');
+    if (!req.user.is_moderator) throw new HttpError(403, 'Solo la moderación puede verificar cuentas');
+    const verified = req.body?.verified !== false;
+    const info = db.prepare('UPDATE members SET is_verified = ? WHERE id = ?').run(verified ? 1 : 0, req.params.id);
+    if (info.changes === 0) throw new HttpError(404, 'Miembro no encontrado');
+    const row = db.prepare('SELECT * FROM members WHERE id = ?').get(req.params.id);
+    res.json(serializeMember(row, req.user.id));
   });
   r.get('/:id', (req, res) => {
     const row = getMemberRow(db, req.params.id);
@@ -58,6 +69,10 @@ export function postRoutes({ db }) {
 
   r.post('/', requireAuth, (req, res) => {
     const data = parse(createPostSchema, req.body);
+    if (data.category === 'anuncio-fet' && req.user.role !== 'docente' && !req.user.is_moderator)
+      throw new HttpError(403, 'Solo docentes o la moderación publican en "Anuncio FET"', {
+        category: 'Elige otra categoría',
+      });
     const id = newId('post');
     db.prepare(
       'INSERT INTO posts (id, author_id, category, title, body, tags, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',

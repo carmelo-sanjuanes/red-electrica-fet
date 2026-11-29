@@ -15,7 +15,7 @@ const USER: Member = {
   skills: [],
   color: '#0369A1',
   online: true,
-  isModerator: false,
+  isModerator: false, isVerified: true,
   joinedAt: '2026-01-01T00:00:00Z',
 };
 

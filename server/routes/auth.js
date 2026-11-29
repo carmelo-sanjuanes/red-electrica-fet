@@ -29,7 +29,7 @@ export const AVATAR_PALETTE = [
 
 const asyncHandler = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
-export function authRoutes({ db, sessions, isProd, authLimiter }) {
+export function authRoutes({ db, sessions, isProd, loginLimiter, registerLimiter }) {
   const r = Router();
 
   const startSession = (res, memberId) => {
@@ -39,7 +39,7 @@ export function authRoutes({ db, sessions, isProd, authLimiter }) {
 
   r.post(
     '/register',
-    authLimiter,
+    registerLimiter,
     asyncHandler(async (req, res) => {
       const data = parse(registerSchema, req.body);
       const exists = db.prepare('SELECT 1 FROM members WHERE email = ?').get(data.email);
@@ -79,7 +79,7 @@ export function authRoutes({ db, sessions, isProd, authLimiter }) {
 
   r.post(
     '/login',
-    authLimiter,
+    loginLimiter,
     asyncHandler(async (req, res) => {
       const data = parse(loginSchema, req.body);
       const row = db.prepare('SELECT * FROM members WHERE email = ?').get(data.email);

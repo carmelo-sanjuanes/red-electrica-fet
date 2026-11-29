@@ -17,6 +17,7 @@ export function serializeMember(row, viewerId) {
     color: row.color,
     online: Boolean(row.online),
     isModerator: Boolean(row.is_moderator),
+    isVerified: Boolean(row.is_verified),
     joinedAt: row.joined_at,
   };
   if (row.organization) m.organization = row.organization;
@@ -86,7 +87,16 @@ export const serializeMessage = (r) => ({
 
 // ---- Empleos ----
 
-export function serializeJobs(db, rows) {
+/**
+ * Privacidad (Ley 1581): la lista de quién se postuló o inscribió solo la ve quien publicó
+ * (o la moderación). Los demás reciben únicamente su propio id, si aplica.
+ */
+function visibleIds(ids, ownerId, viewer) {
+  if (viewer && (viewer.id === ownerId || viewer.is_moderator || viewer.isModerator)) return ids;
+  return viewer ? ids.filter((id) => id === viewer.id) : [];
+}
+
+export function serializeJobs(db, rows, viewer = null) {
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.id);
   const apps = groupBy(
@@ -110,7 +120,7 @@ export function serializeJobs(db, rows) {
       modality: r.modality,
       tags: parseJsonArray(r.tags),
       applicants: r.applicants_base + applicantIds.length,
-      applicantIds,
+      applicantIds: visibleIds(applicantIds, r.posted_by, viewer),
       createdAt: r.created_at,
     };
     if (r.compensation) job.compensation = r.compensation;
@@ -119,14 +129,14 @@ export function serializeJobs(db, rows) {
   });
 }
 
-export function getJob(db, id) {
+export function getJob(db, id, viewer = null) {
   const row = db.prepare('SELECT * FROM jobs WHERE id = ?').get(id);
-  return row ? serializeJobs(db, [row])[0] : null;
+  return row ? serializeJobs(db, [row], viewer)[0] : null;
 }
 
 // ---- Cursos ----
 
-export function serializeCourses(db, rows) {
+export function serializeCourses(db, rows, viewer = null) {
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.id);
   const enr = groupBy(
@@ -153,15 +163,15 @@ export function serializeCourses(db, rows) {
       certification: r.certification,
       capacity: r.capacity,
       enrolled: r.enrolled_base + enrolledIds.length,
-      enrolledIds,
+      enrolledIds: visibleIds(enrolledIds, r.instructor_id, viewer),
       createdAt: r.created_at,
     };
   });
 }
 
-export function getCourse(db, id) {
+export function getCourse(db, id, viewer = null) {
   const row = db.prepare('SELECT * FROM courses WHERE id = ?').get(id);
-  return row ? serializeCourses(db, [row])[0] : null;
+  return row ? serializeCourses(db, [row], viewer)[0] : null;
 }
 
 // ---- Anuncios ----

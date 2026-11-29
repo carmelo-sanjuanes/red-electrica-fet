@@ -47,7 +47,7 @@ describe('inscripción a cursos', () => {
     const statuses = results.map((r) => r.status);
     expect(statuses.filter((s) => s === 200)).toHaveLength(3);
     expect(statuses.filter((s) => s === 409)).toHaveLength(5);
-    const final = (await request(ctx.app).get(`/api/courses/${course.id}`)).body;
+    const final = (await docente.get(`/api/courses/${course.id}`)).body;
     expect(final.enrolled).toBe(3);
     expect(new Set(final.enrolledIds).size).toBe(3);
   });
@@ -55,7 +55,12 @@ describe('inscripción a cursos', () => {
   it('respeta los contadores históricos de la semilla', async () => {
     const course = (await request(ctx.app).get('/api/courses/course-001')).body;
     expect(course.enrolled).toBe(24);
-    expect(course.enrolledIds).toEqual(['m-carmelo', 'm-valentina']);
+    // Privacidad: un visitante no ve quién se inscribió; el propio inscrito solo se ve a sí mismo.
+    expect(course.enrolledIds).toEqual([]);
+    const carmelo = await loginAs(ctx.app, 'carmelo');
+    expect((await carmelo.get('/api/courses/course-001')).body.enrolledIds).toEqual(['m-carmelo']);
+    const moderador = await loginAs(ctx.app, 'carlos');
+    expect((await moderador.get('/api/courses/course-001')).body.enrolledIds).toEqual(['m-carmelo', 'm-valentina']);
     const job = (await request(ctx.app).get('/api/jobs/job-001')).body;
     expect(job.applicants).toBe(12);
   });

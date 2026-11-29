@@ -138,7 +138,10 @@ export const registerSchema = z.object({
   password: z
     .string({ error: 'La contraseña es obligatoria' })
     .min(10, 'La contraseña debe tener al menos 10 caracteres')
-    .max(200, 'La contraseña admite máximo 200 caracteres'),
+    .max(200, 'La contraseña admite máximo 200 caracteres')
+    .refine((p) => new Set(p).size >= 5 && !/^\d+$/.test(p) && !/^(.{1,3})\1+$/.test(p), {
+      message: 'Elige una contraseña menos predecible (mezcla letras, números o símbolos)',
+    }),
   role: oneOf('El rol', SELF_REGISTER_ROLES),
   headline: optionalText('El titular', LIMITS.title),
   organization: optionalText('La organización', LIMITS.short),

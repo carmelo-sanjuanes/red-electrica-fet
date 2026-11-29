@@ -225,6 +225,14 @@ export const MIGRATIONS = [
       CREATE INDEX idx_reports_target ON reports(target_type, target_id);
     `,
   },
+  {
+    version: 2,
+    name: 'members_is_verified',
+    // Cuentas verificadas por la moderación: habilitan anuncios y cursos de empresas.
+    // Las cuentas existentes (semilla) quedan verificadas; las nuevas no.
+    sql: `ALTER TABLE members ADD COLUMN is_verified INTEGER NOT NULL DEFAULT 0;
+          UPDATE members SET is_verified = 1;`,
+  },
 ];
 
 /** Abre (o crea) la base de datos y aplica las migraciones pendientes. */

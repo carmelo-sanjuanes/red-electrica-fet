@@ -208,11 +208,16 @@ describe('rate limit de login', () => {
       }
       expect(statuses.slice(0, 10).every((s) => s === 401)).toBe(true);
       expect(statuses[10]).toBe(429);
-      // También bloquea a la contraseña correcta desde esa IP.
+      // Bloquea esa cuenta desde esa IP, incluso con la contraseña correcta…
       const ok = await request(limited.app)
         .post('/api/auth/login')
         .send({ email: EMAILS.carmelo, password: DEMO_PASSWORD });
       expect(ok.status).toBe(429);
+      // …pero no a otra persona en la misma red (NAT del campus).
+      const other = await request(limited.app)
+        .post('/api/auth/login')
+        .send({ email: EMAILS.lucia, password: DEMO_PASSWORD });
+      expect(other.status).toBe(200);
     } finally {
       limited.close();
     }
@@ -229,5 +234,17 @@ describe('registro con rol docente', () => {
       role: 'docente',
     });
     expect(res.status).toBe(400);
+  });
+});
+
+describe('cuentas demo en producción', () => {
+  it('con demoAccounts=false la contraseña demo pública no sirve', async () => {
+    const prod = makeTestApp({ demoAccounts: false });
+    try {
+      const res = await request(prod.app).post('/api/auth/login').send({ email: EMAILS.carlos, password: DEMO_PASSWORD });
+      expect(res.status).toBe(401);
+    } finally {
+      prod.close();
+    }
   });
 });

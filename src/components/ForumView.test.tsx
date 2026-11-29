@@ -16,6 +16,7 @@ function member(id: string, name: string, role: Member['role'], isModerator = fa
     color: '#15803D',
     online: false,
     isModerator,
+    isVerified: true,
     joinedAt: '2026-01-01T00:00:00.000Z',
   };
 }

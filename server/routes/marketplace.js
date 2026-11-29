@@ -23,11 +23,11 @@ export function jobRoutes({ db }) {
     const rows = kind
       ? db.prepare('SELECT * FROM jobs WHERE kind = ? ORDER BY created_at DESC, rowid DESC').all(kind)
       : db.prepare('SELECT * FROM jobs ORDER BY created_at DESC, rowid DESC').all();
-    res.json(serializeJobs(db, rows));
+    res.json(serializeJobs(db, rows, req.user));
   });
 
   r.get('/:id', (req, res) => {
-    const job = getJob(db, req.params.id);
+    const job = getJob(db, req.params.id, req.user);
     if (!job) throw notFound('Oferta no encontrada');
     res.json(job);
   });
@@ -54,7 +54,7 @@ export function jobRoutes({ db }) {
       d.deadline ?? null,
       now(),
     );
-    res.status(201).json(getJob(db, id));
+    res.status(201).json(getJob(db, id, req.user));
   });
 
   r.delete('/:id', requireAuth, (req, res) => {
@@ -76,7 +76,7 @@ export function jobRoutes({ db }) {
       req.user.id,
       now(),
     );
-    res.json(getJob(db, row.id));
+    res.json(getJob(db, row.id, req.user));
   });
 
   return r;
@@ -90,19 +90,20 @@ export function courseRoutes({ db }) {
     const rows = category
       ? db.prepare('SELECT * FROM courses WHERE category = ? ORDER BY rowid').all(category)
       : db.prepare('SELECT * FROM courses ORDER BY rowid').all();
-    res.json(serializeCourses(db, rows));
+    res.json(serializeCourses(db, rows, req.user));
   });
 
   r.get('/:id', (req, res) => {
-    const course = getCourse(db, req.params.id);
+    const course = getCourse(db, req.params.id, req.user);
     if (!course) throw notFound('Curso no encontrado');
     res.json(course);
   });
 
   r.post('/', requireAuth, (req, res) => {
     const u = req.user;
-    if (u.role !== 'docente' && u.role !== 'empresa' && !isModerator(u))
-      throw forbidden('Solo docentes, empresas aliadas o la moderación pueden publicar cursos');
+    const verifiedCompany = u.role === 'empresa' && u.is_verified;
+    if (u.role !== 'docente' && !verifiedCompany && !isModerator(u))
+      throw forbidden('Solo docentes, empresas aliadas verificadas o la moderación pueden publicar cursos');
     const d = parse(createCourseSchema, req.body);
     const id = newId('course');
     db.prepare(
@@ -124,7 +125,7 @@ export function courseRoutes({ db }) {
       d.capacity,
       now(),
     );
-    res.status(201).json(getCourse(db, id));
+    res.status(201).json(getCourse(db, id, req.user));
   });
 
   const findCourse = db.prepare('SELECT * FROM courses WHERE id = ?');
@@ -144,13 +145,13 @@ export function courseRoutes({ db }) {
 
   r.post('/:id/enroll', requireAuth, (req, res) => {
     enroll.immediate(req.params.id, req.user.id);
-    res.json(getCourse(db, req.params.id));
+    res.json(getCourse(db, req.params.id, req.user));
   });
 
   r.delete('/:id/enroll', requireAuth, (req, res) => {
     if (!findCourse.get(req.params.id)) throw notFound('Curso no encontrado');
     db.prepare('DELETE FROM enrollments WHERE course_id = ? AND member_id = ?').run(req.params.id, req.user.id);
-    res.json(getCourse(db, req.params.id));
+    res.json(getCourse(db, req.params.id, req.user));
   });
 
   return r;
@@ -169,8 +170,8 @@ export function adRoutes({ db }) {
 
   r.post('/', requireAuth, (req, res) => {
     const u = req.user;
-    if (u.role !== 'empresa' && !isModerator(u))
-      throw forbidden('Solo las empresas aliadas o la moderación pueden publicar anuncios');
+    if (!(u.role === 'empresa' && u.is_verified) && !isModerator(u))
+      throw forbidden('Solo las empresas aliadas verificadas o la moderación pueden publicar anuncios');
     const d = parse(createAdSchema, req.body);
     const id = newId('ad');
     db.prepare(

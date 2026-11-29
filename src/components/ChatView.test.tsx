@@ -14,7 +14,7 @@ const me: Member = {
   skills: [],
   color: '#15803D',
   online: true,
-  isModerator: false,
+  isModerator: false, isVerified: true,
   joinedAt: '2026-01-01T00:00:00.000Z',
 };
 const lucia: Member = { ...me, id: 'm-lucia', name: 'Lucía Ferrer', role: 'docente' };

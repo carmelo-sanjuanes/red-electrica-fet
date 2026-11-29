@@ -1,7 +1,7 @@
 // Cabeceras de seguridad, CORS de desarrollo, protección CSRF, límites de tasa y registro de peticiones.
 import cors from 'cors';
 import helmet from 'helmet';
-import { rateLimit } from 'express-rate-limit';
+import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
 import { HttpError } from './util.js';
 
 export const DEV_ORIGIN = 'http://localhost:5173';
@@ -13,7 +13,7 @@ export function securityHeaders({ isProd }) {
     scriptSrc: ["'self'"],
     imgSrc: ["'self'", 'data:'],
     styleSrc: ["'self'", "'unsafe-inline'"],
-    fontSrc: ["'self'"],
+    fontSrc: ["'self'", 'data:'],
     connectSrc: ["'self'"],
     objectSrc: ["'none'"],
     baseUri: ["'self'"],
@@ -89,11 +89,33 @@ function limiter({ windowMs, limit, message, skip }) {
   });
 }
 
-export function authLimiter(limit = 10) {
-  return limiter({
+/**
+ * Ingreso: 10 intentos FALLIDOS por 15 min, contados por IP + correo. Así un tercero en la
+ * misma red (campus con NAT) no bloquea a quien escribe bien su contraseña.
+ */
+export function loginLimiter(limit = 10) {
+  return rateLimit({
     windowMs: 15 * 60 * 1000,
     limit,
-    message: 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.',
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    skipSuccessfulRequests: true,
+    keyGenerator: (req) => {
+      const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase().slice(0, 160) : '';
+      return `${ipKeyGenerator(req.ip ?? '')}|${email}`;
+    },
+    handler: (_req, res, _next, options) => {
+      res.status(options.statusCode).json({ error: 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.' });
+    },
+  });
+}
+
+/** Registro: 5 cuentas nuevas por hora por IP. */
+export function registerLimiter(limit = 5) {
+  return limiter({
+    windowMs: 60 * 60 * 1000,
+    limit,
+    message: 'Demasiados registros desde esta red. Inténtalo más tarde.',
   });
 }
 

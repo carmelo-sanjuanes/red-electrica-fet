@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { createSessionStore, sessionMiddleware } from './auth.js';
 import { openDatabase } from './db.js';
 import { seedIfEmpty } from './seed.js';
-import { authLimiter, csrfGuard, devCors, requestLogger, securityHeaders, writeLimiter } from './security.js';
+import { loginLimiter, registerLimiter, csrfGuard, devCors, requestLogger, securityHeaders, writeLimiter } from './security.js';
 import { HttpError, now } from './util.js';
 import { authRoutes } from './routes/auth.js';
 import { memberRoutes, postRoutes } from './routes/community.js';
@@ -44,12 +44,15 @@ export function createApp(options = {}) {
     rateLimits = {},
     allowedOrigins = [],
     trustProxy,
+    demoAccounts = !isProd || process.env.DEMO_ACCOUNTS === '1',
   } = options;
 
   const db = openDatabase(dbPath);
-  if (seed) seedIfEmpty(db, seedPath);
+  if (seed) seedIfEmpty(db, seedPath, { demoPasswords: demoAccounts });
   const sessions = createSessionStore(db);
-  const ctx = { db, sessions, isProd, authLimiter: authLimiter(rateLimits.auth ?? 10) };
+  const ctx = { db, sessions, isProd, loginLimiter: loginLimiter(rateLimits.auth ?? 10),
+    registerLimiter: registerLimiter(rateLimits.register ?? rateLimits.auth ?? 5),
+  };
 
   const app = express();
   app.disable('x-powered-by');
@@ -117,6 +120,8 @@ export function createApp(options = {}) {
       if (err.fields && Object.keys(err.fields).length) body.fields = err.fields;
       return res.status(err.status).json(body);
     }
+    if (err instanceof URIError || err?.type === 'encoding.unsupported' || (err?.status >= 400 && err?.status < 500))
+      return res.status(400).json({ error: 'Petición inválida' });
     if (log) console.error(`[error] ${req.method} ${req.originalUrl.split('?')[0]}:`, err?.message ?? err);
     res.status(500).json({ error: 'Error interno del servidor. Inténtalo de nuevo en un momento.' });
   });

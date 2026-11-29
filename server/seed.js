@@ -9,7 +9,7 @@ export const MODERATOR_IDS = ['m-carlos'];
 const json = (v) => JSON.stringify(Array.isArray(v) ? v : []);
 const str = (v, fallback = '') => (typeof v === 'string' ? v : fallback);
 
-export function seedIfEmpty(db, seedPath) {
+export function seedIfEmpty(db, seedPath, { demoPasswords = true } = {}) {
   const count = db.prepare('SELECT COUNT(*) FROM members').pluck().get();
   if (count > 0) return false;
   let data = {};
@@ -18,16 +18,18 @@ export function seedIfEmpty(db, seedPath) {
   } catch {
     data = {};
   }
-  db.transaction(() => importSeed(db, data)).immediate();
+  db.transaction(() => importSeed(db, data, demoPasswords)).immediate();
   return true;
 }
 
-function importSeed(db, data) {
+function importSeed(db, data, demoPasswords) {
+  // Sin cuentas demo (producción), el hash '!' es inválido: nadie puede ingresar con la clave pública.
+  const demoHash = demoPasswords ? hashPasswordSync(DEMO_PASSWORD) : '!';
   const members = data.members ?? [];
   const memberIds = new Set(members.map((m) => m.id));
   const insMember = db.prepare(`INSERT INTO members
-    (id, name, role, headline, organization, location, bio, skills, color, online, email, password_hash, is_moderator, joined_at)
-    VALUES (@id, @name, @role, @headline, @organization, @location, @bio, @skills, @color, @online, @email, @password_hash, @is_moderator, @joined_at)`);
+    (id, name, role, headline, organization, location, bio, skills, color, online, email, password_hash, is_moderator, is_verified, joined_at)
+    VALUES (@id, @name, @role, @headline, @organization, @location, @bio, @skills, @color, @online, @email, @password_hash, @is_moderator, @is_verified, @joined_at)`);
   for (const m of members) {
     insMember.run({
       id: m.id,
@@ -41,8 +43,9 @@ function importSeed(db, data) {
       color: str(m.color, '#0369A1'),
       online: m.online ? 1 : 0,
       email: str(m.email, `${m.id}@example.invalid`).toLowerCase(),
-      password_hash: hashPasswordSync(DEMO_PASSWORD),
+      password_hash: demoHash,
       is_moderator: MODERATOR_IDS.includes(m.id) ? 1 : 0,
+      is_verified: 1,
       joined_at: str(m.joinedAt, new Date().toISOString()),
     });
   }

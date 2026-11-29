@@ -179,3 +179,13 @@ Categorías: `retie`, `retilap`, `creg`, `puesta-a-tierra`, `protecciones`, `fot
 ## Pruebas
 
 `npx vitest run tests/server` (supertest + BD temporal en `os.tmpdir()` por archivo, log desactivado).
+
+## Endurecimiento posterior a la auditoría (2026-11-29)
+
+- **Cuentas demo:** la contraseña `FET-demo-2026` solo se asigna a los miembros semilla fuera de producción. Con `NODE_ENV=production` los miembros semilla quedan sin contraseña utilizable, salvo que se defina `DEMO_ACCOUNTS=1` (solo para demostraciones).
+- **Límites de tasa:** ingreso, 10 intentos **fallidos** cada 15 min por IP + correo (un tercero en la misma red no bloquea a otra cuenta); registro, 5 cuentas por hora por IP; escrituras, 120 por minuto por IP. Detrás de un proxy usa `TRUST_PROXY=1` (número de saltos), nunca `true`, para que `X-Forwarded-For` no permita evadir los límites.
+- **Empresas verificadas:** `Member.isVerified`. Las cuentas nuevas nacen sin verificar; los anuncios exigen empresa verificada o moderación, y los cursos docente, empresa verificada o moderación (si no, **403**). `POST /api/members/:id/verify` 🔒 (solo moderación) `{ verified?: boolean }` → `Member`.
+- **Anuncio FET:** la categoría `anuncio-fet` solo la publican docentes o moderación (**403** con `fields.category`).
+- **Privacidad (Ley 1581):** `applicantIds` y `enrolledIds` completos solo los ve quien publicó la oferta o el curso (y la moderación); los demás reciben solo su propio id, si aplica. Los contadores `applicants` y `enrolled` siguen siendo públicos.
+- **Contraseñas:** además del mínimo de 10 caracteres, se rechazan las triviales (solo números, menos de 5 caracteres distintos o repeticiones como `abcabcabc`).
+- **CSP:** `font-src 'self' data:` para las fuentes pequeñas que Vite incrusta. Una URI malformada responde **400**.

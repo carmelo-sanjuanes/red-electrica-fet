@@ -9,6 +9,8 @@ type Impact = 'minor' | 'moderate' | 'serious' | 'critical';
 export interface A11yOptions {
   /** Nombre del estado o vista analizada (aparece en el reporte). */
   label?: string;
+  /** Limita el análisis a estos selectores (p. ej. un diálogo abierto). */
+  include?: string[];
   /** Selectores a excluir del análisis (p. ej. contenido de terceros). */
   exclude?: string[];
   /** Reglas axe a desactivar, con justificación documentada en docs/a11y/. */
@@ -41,11 +43,12 @@ export function formatViolations(violations: Awaited<ReturnType<AxeBuilder['anal
  * Adjunta el resultado completo en JSON al reporte de Playwright.
  */
 export async function expectNoA11yViolations(page: Page, options: A11yOptions = {}): Promise<void> {
-  const { label = page.url(), exclude = [], disableRules = [], failOn, soft = false } = options;
+  const { label = page.url(), include = [], exclude = [], disableRules = [], failOn, soft = false } = options;
   // Cast: @axe-core/playwright tipa `Page` con su propio playwright-core (versión distinta a @playwright/test).
   let builder = new AxeBuilder({
     page: page as unknown as ConstructorParameters<typeof AxeBuilder>[0]['page'],
   }).withTags([...WCAG_TAGS]);
+  for (const selector of include) builder = builder.include(selector);
   for (const selector of exclude) builder = builder.exclude(selector);
   if (disableRules.length) builder = builder.disableRules(disableRules);
 

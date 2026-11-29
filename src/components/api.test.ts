@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { initials, splitTags, timeAgo } from './api';
+import { ApiRequestError, api, initials, isAuthError, splitTags, timeAgo } from './api';
 
 describe('initials', () => {
   it('toma la inicial del nombre y del primer apellido', () => {
@@ -72,5 +72,91 @@ describe('splitTags', () => {
   it('limita a 8 etiquetas', () => {
     const many = Array.from({ length: 12 }, (_, i) => `t${i}`).join(',');
     expect(splitTags(many)).toHaveLength(8);
+  });
+});
+
+describe('api (fetch)', () => {
+  function mockFetch(status = 200, body: unknown = { ok: true }) {
+    const fn = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }),
+    );
+    vi.stubGlobal('fetch', fn);
+    return fn;
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const headerOf = (init: RequestInit | undefined, name: string) => new Headers(init?.headers).get(name);
+
+  it('envía Content-Type JSON y credentials same-origin en todo método (evita el 415)', async () => {
+    const fetchMock = mockFetch();
+    await api.get('/api/posts');
+    await api.post('/api/posts/p1/like');
+    await api.patch('/api/auth/me', { headline: 'x' });
+    await api.del('/api/posts/p1');
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    for (const [, init] of fetchMock.mock.calls) {
+      expect(headerOf(init, 'Content-Type')).toBe('application/json');
+      expect(init?.credentials).toBe('same-origin');
+    }
+    const methods = fetchMock.mock.calls.map(([, init]) => init?.method);
+    expect(methods).toEqual(['GET', 'POST', 'PATCH', 'DELETE']);
+  });
+
+  it('las escrituras sin cuerpo envían "{}"; GET no lleva cuerpo', async () => {
+    const fetchMock = mockFetch();
+    await api.get('/api/posts');
+    await api.post('/api/auth/logout');
+    await api.del('/api/courses/c1/enroll');
+    expect(fetchMock.mock.calls[0]?.[1]?.body).toBeUndefined();
+    expect(fetchMock.mock.calls[1]?.[1]?.body).toBe('{}');
+    expect(fetchMock.mock.calls[2]?.[1]?.body).toBe('{}');
+  });
+
+  it('serializa el cuerpo y no permite sobrescribir el Content-Type', async () => {
+    const fetchMock = mockFetch();
+    await api.patch('/api/auth/me', { bio: 'Hola' });
+    expect(fetchMock.mock.calls[0]?.[1]?.body).toBe(JSON.stringify({ bio: 'Hola' }));
+  });
+
+  it('lanza ApiRequestError con status, mensaje y fields', async () => {
+    mockFetch(400, { error: 'Escribe un correo válido', fields: { email: 'Escribe un correo válido' } });
+    const err = await api.post('/api/auth/register', {}).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ApiRequestError);
+    const e = err as ApiRequestError;
+    expect(e.status).toBe(400);
+    expect(e.message).toBe('Escribe un correo válido');
+    expect(e.fields).toEqual({ email: 'Escribe un correo válido' });
+    expect(isAuthError(e)).toBe(false);
+  });
+
+  it('isAuthError reconoce el 401', async () => {
+    mockFetch(401, { error: 'Inicia sesión para continuar' });
+    const err = await api.post('/api/posts/p1/like').catch((e: unknown) => e);
+    expect(isAuthError(err)).toBe(true);
+    expect((err as ApiRequestError).status).toBe(401);
+    expect(isAuthError(new Error('x'))).toBe(false);
+  });
+
+  it('sin conexión: status 0 y mensaje en español', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('Failed to fetch');
+      }),
+    );
+    const err = (await api.get('/api/posts').catch((e: unknown) => e)) as ApiRequestError;
+    expect(err).toBeInstanceOf(ApiRequestError);
+    expect(err.status).toBe(0);
+    expect(err.message).toMatch(/conectar/);
+  });
+
+  it('respuesta de error sin JSON usa un mensaje genérico', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('<html>', { status: 502 })));
+    const err = (await api.get('/api/posts').catch((e: unknown) => e)) as ApiRequestError;
+    expect(err.status).toBe(502);
+    expect(err.message).toMatch(/no salió bien/);
   });
 });

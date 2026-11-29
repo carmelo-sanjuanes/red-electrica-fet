@@ -12,6 +12,8 @@ interface MarketplaceViewProps {
   onApply: (jobId: string) => Promise<void>;
   onMessage: (memberId: string) => void;
   onCompose: (kind?: JobKind) => void;
+  /** Abre el diálogo de ingreso. */
+  onRequireAuth?: () => void;
 }
 
 type Filter = 'todo' | JobKind;
@@ -35,12 +37,14 @@ function JobCard({
   me,
   onApply,
   onMessage,
+  onRequireAuth,
 }: {
   job: Job;
   poster?: Member;
   me: Member | null;
   onApply: (jobId: string) => Promise<void>;
   onMessage: (memberId: string) => void;
+  onRequireAuth?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -49,6 +53,10 @@ function JobCard({
   const labels = APPLY_LABEL[job.kind];
 
   async function apply() {
+    if (!me && onRequireAuth) {
+      onRequireAuth();
+      return;
+    }
     setBusy(true);
     await onApply(job.id);
     setBusy(false);
@@ -145,7 +153,7 @@ function JobCard({
                   {labels.done}
                 </span>
               ) : (
-                <button type="button" className="btn btn-primary" onClick={apply} disabled={busy || !me}>
+                <button type="button" className="btn btn-primary" onClick={apply} disabled={busy}>
                   {labels.idle}
                 </button>
               )}
@@ -165,6 +173,7 @@ export default function MarketplaceView({
   onApply,
   onMessage,
   onCompose,
+  onRequireAuth,
 }: MarketplaceViewProps) {
   const [filter, setFilter] = useState<Filter>('todo');
   const [search, setSearch] = useState('');
@@ -259,6 +268,7 @@ export default function MarketplaceView({
             me={me}
             onApply={onApply}
             onMessage={onMessage}
+            onRequireAuth={onRequireAuth}
           />
         ))}
       </div>

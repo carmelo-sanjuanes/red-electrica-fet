@@ -10,6 +10,19 @@ interface AdsPanelProps {
   meId?: string;
   onMessage?: (memberId: string) => void;
   onAdvertise?: () => void;
+  /** Abre el diálogo de ingreso (para escribir al anunciante sin sesión). */
+  onRequireAuth?: () => void;
+}
+
+/** Solo enlaces http(s) absolutos: cualquier otro esquema (javascript:, data:, '#') no se enlaza. */
+export function safeAdUrl(url: string | undefined): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : null;
+  } catch {
+    return null;
+  }
 }
 
 function AdCard({
@@ -17,13 +30,15 @@ function AdCard({
   inline,
   meId,
   onMessage,
+  onRequireAuth,
 }: {
   ad: Ad;
   inline?: boolean;
   meId?: string;
   onMessage?: (memberId: string) => void;
+  onRequireAuth?: () => void;
 }) {
-  const external = ad.url && ad.url !== '#';
+  const href = safeAdUrl(ad.url);
   const sponsorId = ad.sponsorMemberId;
   return (
     <article className={`ad${inline ? ' ad-inline' : ''}`} aria-label={`Contenido patrocinado por ${ad.sponsor}`}>
@@ -32,7 +47,8 @@ function AdCard({
         Patrocinado · {AD_KIND_LABEL[ad.kind]}
       </span>
       <div className="row" style={{ alignItems: 'flex-start' }}>
-        <span className="ad-logo" style={{ color: ad.color }} aria-hidden="true">
+        {/* El color de marca va en el borde (decorativo); el texto usa el color del tema para conservar el contraste. */}
+        <span className="ad-logo" style={{ borderColor: ad.color }} aria-hidden="true">
           <strong style={{ fontFamily: 'var(--font-display)', fontSize: 14 }}>{initials(ad.sponsor)}</strong>
         </span>
         <div style={{ minWidth: 0 }}>
@@ -42,16 +58,22 @@ function AdCard({
       </div>
       <p className="ad-body">{ad.body}</p>
       <div className="row-between wrap">
-        {external ? (
-          <a className="ad-cta" href={ad.url} target="_blank" rel="noopener noreferrer sponsored">
-            {ad.cta}
+        {href ? (
+          <a className="ad-cta" href={href} target="_blank" rel="sponsored noopener noreferrer">
+            <span className="sr-only">Patrocinado: {ad.sponsor} — </span>
+            {ad.cta || 'Conocer más'}
             <ArrowUpRight size={15} aria-hidden="true" />
+            <span className="sr-only"> (abre en una pestaña nueva)</span>
           </a>
         ) : (
-          <span className="ad-cta">{ad.cta}</span>
+          ad.cta && <span className="ad-cta">{ad.cta}</span>
         )}
         {sponsorId && onMessage && sponsorId !== meId && (
-          <button type="button" className="btn btn-text btn-sm" onClick={() => onMessage(sponsorId)}>
+          <button
+            type="button"
+            className="btn btn-text btn-sm"
+            onClick={() => (!meId && onRequireAuth ? onRequireAuth() : onMessage(sponsorId))}
+          >
             <MessageCircle size={15} aria-hidden="true" />
             Hablar por chat
           </button>
@@ -61,13 +83,21 @@ function AdCard({
   );
 }
 
-export default function AdsPanel({ ads, variant = 'rail', index = 0, meId, onMessage, onAdvertise }: AdsPanelProps) {
+export default function AdsPanel({
+  ads,
+  variant = 'rail',
+  index = 0,
+  meId,
+  onMessage,
+  onAdvertise,
+  onRequireAuth,
+}: AdsPanelProps) {
   if (variant === 'inline') {
     if (ads.length === 0) return null;
     const ad = ads[index % ads.length]!;
     return (
       <div className="rail-inline">
-        <AdCard ad={ad} inline meId={meId} onMessage={onMessage} />
+        <AdCard ad={ad} inline meId={meId} onMessage={onMessage} onRequireAuth={onRequireAuth} />
       </div>
     );
   }
@@ -104,7 +134,7 @@ export default function AdsPanel({ ads, variant = 'rail', index = 0, meId, onMes
         </header>
         <div className="stack">
           {ads.map((ad) => (
-            <AdCard key={ad.id} ad={ad} meId={meId} onMessage={onMessage} />
+            <AdCard key={ad.id} ad={ad} meId={meId} onMessage={onMessage} onRequireAuth={onRequireAuth} />
           ))}
           {ads.length === 0 && <div className="empty">Pronto verás aquí a nuestros aliados.</div>}
         </div>
@@ -118,7 +148,7 @@ export default function AdsPanel({ ads, variant = 'rail', index = 0, meId, onMes
       <h2 className="rail-title">Aliados de la comunidad</h2>
       <div className="stack" style={{ gap: 14 }}>
         {ads.map((ad) => (
-          <AdCard key={ad.id} ad={ad} meId={meId} onMessage={onMessage} />
+          <AdCard key={ad.id} ad={ad} meId={meId} onMessage={onMessage} onRequireAuth={onRequireAuth} />
         ))}
         {ads.length === 0 && <p className="small muted">Pronto verás aquí a nuestros aliados.</p>}
       </div>

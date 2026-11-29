@@ -17,10 +17,11 @@ const cssPath = resolve(ROOT, args.find((a) => !a.startsWith('--')) ?? 'src/styl
 
 const AA_TEXT = 4.5;
 const AA_LARGE_OR_UI = 3;
+const AAA_TEXT = 7;
 
 /**
  * Pares a verificar. `fg` y `bg` son nombres de tokens (sin "--") o colores literales.
- * kind: 'text' (4.5:1), 'large' (texto ≥ 24px o ≥ 18.66px en negrita, 3:1), 'ui' (bordes, iconos, foco: 3:1).
+ * kind: 'text' (4.5:1), 'aaa' (7:1), 'large' (texto ≥ 24px o ≥ 18.66px en negrita, 3:1), 'ui' (bordes, iconos, foco: 3:1).
  * Si un token no existe en un tema, el par se informa como omitido (no falla).
  */
 const PAIRS = [
@@ -52,11 +53,25 @@ const PAIRS = [
   { fg: 'rose', bg: 'white', kind: 'text', use: 'Texto de error sobre tarjeta' },
   { fg: 'navy', bg: 'blue-soft', kind: 'text', use: 'Selección de texto' },
   // Componentes de interfaz (1.4.11, 3:1)
-  { fg: 'border', bg: 'white', kind: 'ui', use: 'Borde de campo de formulario / icon-btn sobre blanco' },
-  { fg: 'border-strong', bg: 'white', kind: 'ui', use: 'Borde reforzado (hover) sobre blanco' },
-  { fg: 'blue', bg: 'white', kind: 'ui', use: 'Anillo de foco sobre blanco' },
-  { fg: 'blue', bg: 'surface', kind: 'ui', use: 'Anillo de foco sobre fondo' },
-  { fg: 'amber', bg: 'white', kind: 'ui', use: 'Icono / acento ámbar sobre blanco' },
+  // --border es decorativo (tarjetas y separadores, no delimita controles): no se exige 3:1.
+  // Los límites de controles usan --control-border (campos, icon-btn, btn-ghost) y --border-strong.
+  { fg: 'control-border', bg: 'white', kind: 'ui', use: 'Borde de campo de formulario / icon-btn sobre tarjeta' },
+  { fg: 'control-border', bg: 'surface', kind: 'ui', use: 'Borde de campo / icon-btn sobre fondo' },
+  { fg: 'border-strong', bg: 'white', kind: 'ui', use: 'Borde reforzado (opciones, hover) sobre tarjeta' },
+  { fg: 'border-strong', bg: 'surface', kind: 'ui', use: 'Borde reforzado sobre fondo' },
+  { fg: 'focus-ring', bg: 'white', kind: 'ui', use: 'Anillo de foco sobre tarjeta' },
+  { fg: 'focus-ring', bg: 'surface', kind: 'ui', use: 'Anillo de foco sobre fondo' },
+  { fg: 'blue', bg: 'white', kind: 'ui', use: 'Borde de campo enfocado / acento sobre tarjeta' },
+  { fg: 'amber', bg: 'white', kind: 'ui', use: 'Icono / acento ámbar sobre tarjeta' },
+  // Otros textos del shell
+  { fg: 'placeholder', bg: 'white', kind: 'text', use: 'Texto de ejemplo (placeholder) en campos' },
+  { fg: 'amber-strong', bg: 'white', kind: 'text', use: 'Texto ámbar sobre tarjeta' },
+  { fg: 'sponsor-text', bg: 'white', kind: 'aaa', use: 'Etiqueta «Patrocinado» sobre tarjeta (≥ 7:1)' },
+  { fg: 'sponsor-text', bg: 'surface', kind: 'aaa', use: 'Etiqueta «Patrocinado» sobre fondo (≥ 7:1)' },
+  { fg: 'text', bg: 'surface-2', kind: 'text', use: 'Texto sobre superficie 2 (opción marcada, nota demo)' },
+  { fg: 'blue-strong', bg: 'white', kind: 'text', use: 'Texto de acento sobre tarjeta (menú, resultado activo)' },
+  { fg: 'navy', bg: 'blue-softer', kind: 'text', use: 'Resultado de búsqueda activo / ítem de menú' },
+  { fg: 'rose', bg: 'rose-soft', kind: 'text', use: 'Alerta de formulario' },
 ];
 
 // ---------- Lectura de variables CSS ----------
@@ -174,7 +189,7 @@ function run() {
     for (const pair of PAIRS) {
       const fg = lookup(pair.fg, vars);
       const bg = lookup(pair.bg, vars);
-      const min = pair.kind === 'text' ? AA_TEXT : AA_LARGE_OR_UI;
+      const min = pair.kind === 'aaa' ? AAA_TEXT : pair.kind === 'text' ? AA_TEXT : AA_LARGE_OR_UI;
       if (!fg.color || !bg.color) {
         results.push({
           theme,

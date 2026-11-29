@@ -74,6 +74,9 @@ test('recorre las vistas de la navegación principal sin errores ni violaciones 
       const main = await waitForAppReady(page);
       await expect(main).toBeVisible();
       await expect(item.first()).toHaveAttribute('aria-current', 'page');
+      // Cada vista tiene su URL (#/…) y un título de documento propio.
+      await expect(page).toHaveURL(/#\/[a-z]+/);
+      await expect(page).toHaveTitle(/ · Red Eléctrica FET$/);
       await expectNoA11yViolations(page, { label: `vista ${name}`, soft: true });
     });
   }

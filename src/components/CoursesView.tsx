@@ -26,6 +26,10 @@ interface CoursesViewProps {
   onEnroll: (courseId: string) => Promise<void>;
   onMessage: (memberId: string) => void;
   onCompose: () => void;
+  /** Cancela la inscripción propia. */
+  onCancelEnroll?: (courseId: string) => void | Promise<void>;
+  /** Abre el diálogo de ingreso. */
+  onRequireAuth?: () => void;
 }
 
 const COVER: Record<CourseCategory, { cls: string; icon: LucideIcon }> = {
@@ -45,12 +49,16 @@ function CourseCard({
   me,
   onEnroll,
   onMessage,
+  onCancelEnroll,
+  onRequireAuth,
 }: {
   course: Course;
   instructor?: Member;
   me: Member | null;
   onEnroll: (courseId: string) => Promise<void>;
   onMessage: (memberId: string) => void;
+  onCancelEnroll?: (courseId: string) => void | Promise<void>;
+  onRequireAuth?: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const cover = COVER[course.category] ?? COVER.otro;
@@ -62,8 +70,19 @@ function CourseCard({
   const left = Math.max(0, course.capacity - course.enrolled);
 
   async function enroll() {
+    if (!me && onRequireAuth) {
+      onRequireAuth();
+      return;
+    }
     setBusy(true);
     await onEnroll(course.id);
+    setBusy(false);
+  }
+
+  async function cancel() {
+    if (!onCancelEnroll) return;
+    setBusy(true);
+    await onCancelEnroll(course.id);
     setBusy(false);
   }
 
@@ -144,12 +163,19 @@ function CourseCard({
         ) : (
           <>
             {enrolled ? (
-              <span className="done-note" role="status">
-                <Check size={18} aria-hidden="true" />
-                Ya estás inscrito
-              </span>
+              <>
+                <span className="done-note" role="status">
+                  <Check size={18} aria-hidden="true" />
+                  Ya estás inscrito
+                </span>
+                {onCancelEnroll && (
+                  <button type="button" className="btn btn-text btn-sm" onClick={() => void cancel()} disabled={busy}>
+                    Cancelar inscripción
+                  </button>
+                )}
+              </>
             ) : (
-              <button type="button" className="btn btn-primary" onClick={enroll} disabled={busy || full || !me}>
+              <button type="button" className="btn btn-primary" onClick={() => void enroll()} disabled={busy || full}>
                 {full ? 'Sin cupos' : 'Inscribirme'}
               </button>
             )}
@@ -164,7 +190,17 @@ function CourseCard({
   );
 }
 
-export default function CoursesView({ courses, members, me, loading, onEnroll, onMessage, onCompose }: CoursesViewProps) {
+export default function CoursesView({
+  courses,
+  members,
+  me,
+  loading,
+  onEnroll,
+  onMessage,
+  onCompose,
+  onCancelEnroll,
+  onRequireAuth,
+}: CoursesViewProps) {
   const [filter, setFilter] = useState<Filter>('todo');
   const byId = useMemo(() => memberMap(members), [members]);
   const categories = useMemo(() => [...new Set(courses.map((c) => c.category))], [courses]);
@@ -238,6 +274,8 @@ export default function CoursesView({ courses, members, me, loading, onEnroll, o
             me={me}
             onEnroll={onEnroll}
             onMessage={onMessage}
+            onCancelEnroll={onCancelEnroll}
+            onRequireAuth={onRequireAuth}
           />
         ))}
       </div>

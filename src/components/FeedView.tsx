@@ -1,10 +1,14 @@
 import { Fragment, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Heart, MessageCircle, Newspaper, PenLine, Send } from 'lucide-react';
+import { Heart, LogIn, MessageCircle, Newspaper, PenLine, Send, Trash2 } from 'lucide-react';
 import type { Ad, Member, Post, PostCategory } from '../types/community';
 import Avatar from './Avatar';
 import AdsPanel from './AdsPanel';
 import { POST_CATEGORY_BADGE, POST_CATEGORY_LABEL, ROLE_LABEL, memberMap, timeAgo } from './api';
+import DictationButton from './voice/DictationButton';
+import ReadAloudButton from './voice/ReadAloudButton';
+import { appendDictation } from '../lib/voice/glossary';
+import '../styles/features.css';
 
 interface FeedViewProps {
   posts: Post[];
@@ -16,7 +20,13 @@ interface FeedViewProps {
   onLike: (postId: string) => void;
   onComment: (postId: string, text: string) => Promise<boolean>;
   onMessage: (memberId: string) => void;
+  /** Elimina una publicación (propia, o cualquiera si eres moderador). */
+  onDelete?: (postId: string) => void;
+  /** Abre el diálogo de ingreso. */
+  onRequireAuth?: () => void;
 }
+
+const COMMENT_MAX = 2000;
 
 type Filter = 'todo' | PostCategory;
 
@@ -36,6 +46,8 @@ function PostCard({
   onLike,
   onComment,
   onMessage,
+  onDelete,
+  onRequireAuth,
 }: {
   post: Post;
   members: Map<string, Member>;
@@ -43,8 +55,12 @@ function PostCard({
   onLike: (postId: string) => void;
   onComment: (postId: string, text: string) => Promise<boolean>;
   onMessage: (memberId: string) => void;
+  onDelete?: (postId: string) => void;
+  onRequireAuth?: () => void;
 }) {
   const [showComments, setShowComments] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const canDelete = !!onDelete && !!me && (me.id === post.authorId || me.isModerator);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const author = members.get(post.authorId);
@@ -95,7 +111,7 @@ function PostCard({
           type="button"
           className={`post-action${liked ? ' liked' : ''}`}
           aria-pressed={liked}
-          onClick={() => onLike(post.id)}
+          onClick={() => (me ? onLike(post.id) : onRequireAuth ? onRequireAuth() : onLike(post.id))}
         >
           <Heart size={18} aria-hidden="true" />
           {post.likes} me gusta
@@ -115,7 +131,38 @@ function PostCard({
             Enviar mensaje
           </button>
         )}
+        <ReadAloudButton text={`${post.title}. ${post.body}`} label="la publicación" />
+        {canDelete && (
+          <button
+            type="button"
+            className="post-action"
+            aria-expanded={confirmDelete}
+            onClick={() => setConfirmDelete((v) => !v)}
+          >
+            <Trash2 size={17} aria-hidden="true" />
+            Eliminar
+          </button>
+        )}
       </div>
+
+      {canDelete && confirmDelete && (
+        <div className="confirm-inline" role="group" aria-label="Confirmar eliminación">
+          <span style={{ flex: 1 }}>¿Eliminar esta publicación? No se puede deshacer.</span>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setConfirmDelete(false)}>
+            Cancelar
+          </button>
+          <button
+            type="button"
+            className="btn btn-danger btn-sm"
+            onClick={() => {
+              setConfirmDelete(false);
+              onDelete?.(post.id);
+            }}
+          >
+            Sí, eliminar
+          </button>
+        </div>
+      )}
 
       {showComments && (
         <div className="comments">
@@ -136,6 +183,15 @@ function PostCard({
               </div>
             );
           })}
+          {!me && (
+            <div className="row wrap" style={{ gap: 10 }}>
+              <span className="small soft">Ingresa para comentar.</span>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => onRequireAuth?.()}>
+                <LogIn size={16} aria-hidden="true" />
+                Ingresar
+              </button>
+            </div>
+          )}
           {me && (
             <form className="comment-form" onSubmit={submit}>
               <Avatar member={me} size="sm" />
@@ -148,7 +204,12 @@ function PostCard({
                 placeholder="Escribe un comentario…"
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
-                maxLength={1000}
+                maxLength={COMMENT_MAX}
+              />
+              <DictationButton
+                compact
+                fieldLabel="el comentario"
+                onText={(t) => setDraft((d) => appendDictation(d, t, COMMENT_MAX))}
               />
               <button
                 type="submit"
@@ -176,6 +237,8 @@ export default function FeedView({
   onLike,
   onComment,
   onMessage,
+  onDelete,
+  onRequireAuth,
 }: FeedViewProps) {
   const [filter, setFilter] = useState<Filter>('todo');
   const byId = useMemo(() => memberMap(members), [members]);
@@ -248,6 +311,8 @@ export default function FeedView({
               onLike={onLike}
               onComment={onComment}
               onMessage={onMessage}
+              onDelete={onDelete}
+              onRequireAuth={onRequireAuth}
             />
             {i === 1 && <AdsPanel ads={ads} variant="inline" index={0} meId={me?.id} onMessage={onMessage} />}
             {i === 5 && <AdsPanel ads={ads} variant="inline" index={1} meId={me?.id} onMessage={onMessage} />}

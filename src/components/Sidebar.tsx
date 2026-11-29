@@ -1,10 +1,12 @@
-import { BookOpen, Briefcase, Megaphone, MessagesSquare, Newspaper, PenLine, Users, Zap } from 'lucide-react';
+import { BookOpen, Briefcase, Megaphone, MessageCircle, MessagesSquare, Newspaper, PenLine, Users, Zap } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Member } from '../types/community';
-import Avatar from './Avatar';
-import { ROLE_LABEL } from './api';
+import type { ViewId } from '../lib/router';
+import { VIEW_SLUG } from '../lib/router';
+import AccountMenu from './shell/AccountMenu';
+import type { AccountActions } from './shell/AccountMenu';
 
-export type ViewId = 'feed' | 'chat' | 'marketplace' | 'courses' | 'directory' | 'ads';
+export type { ViewId };
 
 interface NavEntry {
   id: ViewId;
@@ -13,22 +15,27 @@ interface NavEntry {
   icon: LucideIcon;
 }
 
+/** Orden: lo que se lee (noticias, foros), lo que se conversa, oportunidades y personas. */
 export const NAV_ITEMS: NavEntry[] = [
   { id: 'feed', label: 'Noticias y actualizaciones', short: 'Noticias', icon: Newspaper },
-  { id: 'chat', label: 'Mensajes y chat', short: 'Chat', icon: MessagesSquare },
+  { id: 'forum', label: 'Foros técnicos', short: 'Foros', icon: MessagesSquare },
+  { id: 'chat', label: 'Mensajes y chat', short: 'Chat', icon: MessageCircle },
   { id: 'marketplace', label: 'Empleos, oferta y demanda', short: 'Empleos', icon: Briefcase },
   { id: 'courses', label: 'Cursos y formación', short: 'Cursos', icon: BookOpen },
   { id: 'directory', label: 'Directorio de miembros', short: 'Directorio', icon: Users },
   { id: 'ads', label: 'Aliados', short: 'Aliados', icon: Megaphone },
 ];
 
-interface SidebarProps {
+interface ShellAccountProps extends AccountActions {
+  me: Member | null;
+  /** true mientras se consulta GET /api/auth/me. */
+  checkingSession?: boolean;
+}
+
+interface SidebarProps extends ShellAccountProps {
   view: ViewId;
   onNavigate: (view: ViewId) => void;
   onCompose: () => void;
-  me: Member | null;
-  members: Member[];
-  onChangeMe: (id: string) => void;
 }
 
 function Brand() {
@@ -46,27 +53,59 @@ function Brand() {
   );
 }
 
-export default function Sidebar({ view, onNavigate, onCompose, me, members, onChangeMe }: SidebarProps) {
+/** Enlace real (href con hash) para que funcionen "abrir en pestaña nueva" y el historial. */
+function NavLink({
+  item,
+  active,
+  className,
+  onNavigate,
+  iconSize,
+  text,
+}: {
+  item: NavEntry;
+  active: boolean;
+  className: string;
+  onNavigate: (view: ViewId) => void;
+  iconSize: number;
+  text: string;
+}) {
+  const Icon = item.icon;
   return (
-    <aside className="sidebar" aria-label="Navegación principal">
+    <a
+      href={`#/${VIEW_SLUG[item.id]}`}
+      className={`${className}${active ? ' active' : ''}`}
+      aria-current={active ? 'page' : undefined}
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        e.preventDefault();
+        onNavigate(item.id);
+      }}
+    >
+      <Icon size={iconSize} aria-hidden="true" />
+      {text}
+    </a>
+  );
+}
+
+export default function Sidebar({ view, onNavigate, onCompose, me, checkingSession, ...account }: SidebarProps) {
+  return (
+    <aside className="sidebar" aria-label="Barra lateral">
       <Brand />
-      <nav className="nav">
-        <span className="nav-label">Comunidad</span>
-        {NAV_ITEMS.filter((item) => item.id !== 'ads').map((item) => {
-          const Icon = item.icon;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              className={`nav-item${view === item.id ? ' active' : ''}`}
-              aria-current={view === item.id ? 'page' : undefined}
-              onClick={() => onNavigate(item.id)}
-            >
-              <Icon size={20} aria-hidden="true" />
-              {item.label}
-            </button>
-          );
-        })}
+      <nav className="nav" aria-label="Navegación principal">
+        <span className="nav-label" aria-hidden="true">
+          Comunidad
+        </span>
+        {NAV_ITEMS.filter((item) => item.id !== 'ads').map((item) => (
+          <NavLink
+            key={item.id}
+            item={item}
+            active={view === item.id}
+            className="nav-item"
+            onNavigate={onNavigate}
+            iconSize={20}
+            text={item.label}
+          />
+        ))}
       </nav>
 
       <div className="sidebar-cta">
@@ -76,53 +115,25 @@ export default function Sidebar({ view, onNavigate, onCompose, me, members, onCh
         </button>
       </div>
 
-      {me && (
-        <div className="sidebar-footer">
-          <div className="me-card">
-            <Avatar member={me} showPresence />
-            <div style={{ minWidth: 0 }}>
-              <div className="me-name">{me.name}</div>
-              <div className="me-role">{ROLE_LABEL[me.role]}</div>
-            </div>
-          </div>
-          {members.length > 1 && (
-            <label className="tiny muted" style={{ display: 'block', padding: '6px 10px 0' }}>
-              <span className="sr-only">Cambiar de perfil</span>
-              <select
-                className="select"
-                style={{ minHeight: 40, padding: '6px 12px', fontSize: 13 }}
-                value={me.id}
-                onChange={(e) => onChangeMe(e.target.value)}
-                aria-label="Cambiar de perfil"
-              >
-                {members.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    Entrar como {m.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-        </div>
-      )}
+      <div className="sidebar-footer">
+        <AccountMenu me={me} checking={checkingSession} variant="full" placement="up" {...account} />
+      </div>
     </aside>
   );
 }
 
-interface MobileTopbarProps {
-  me: Member | null;
-  onCompose: () => void;
-}
+type MobileTopbarProps = ShellAccountProps & { onCompose: () => void };
 
-export function MobileTopbar({ me, onCompose }: MobileTopbarProps) {
+export function MobileTopbar({ me, checkingSession, onCompose, ...account }: MobileTopbarProps) {
   return (
     <header className="mobile-topbar">
       <Brand />
       <div className="row" style={{ gap: 8 }}>
-        <button type="button" className="icon-btn" onClick={onCompose} aria-label="Publicar algo">
+        <button type="button" className="icon-btn" onClick={onCompose}>
           <PenLine size={20} aria-hidden="true" />
+          <span className="sr-only">Publicar algo</span>
         </button>
-        {me && <Avatar member={me} size="sm" />}
+        <AccountMenu me={me} checking={checkingSession} variant="compact" placement="down" {...account} />
       </div>
     </header>
   );
@@ -136,21 +147,17 @@ interface MobileNavProps {
 export function MobileNav({ view, onNavigate }: MobileNavProps) {
   return (
     <nav className="mobile-nav" aria-label="Navegación principal">
-      {NAV_ITEMS.map((item) => {
-        const Icon = item.icon;
-        return (
-          <button
-            key={item.id}
-            type="button"
-            className={`mobile-nav-item${view === item.id ? ' active' : ''}`}
-            aria-current={view === item.id ? 'page' : undefined}
-            onClick={() => onNavigate(item.id)}
-          >
-            <Icon size={21} aria-hidden="true" />
-            {item.short}
-          </button>
-        );
-      })}
+      {NAV_ITEMS.map((item) => (
+        <NavLink
+          key={item.id}
+          item={item}
+          active={view === item.id}
+          className="mobile-nav-item"
+          onNavigate={onNavigate}
+          iconSize={21}
+          text={item.short}
+        />
+      ))}
     </nav>
   );
 }

@@ -9,6 +9,8 @@ interface DirectoryViewProps {
   me: Member | null;
   loading: boolean;
   onMessage: (memberId: string) => void;
+  /** Abre el diálogo de ingreso. */
+  onRequireAuth?: () => void;
 }
 
 type Filter = 'todo' | MemberRole;
@@ -22,7 +24,7 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'contratista', label: 'Contratistas' },
 ];
 
-export default function DirectoryView({ members, me, loading, onMessage }: DirectoryViewProps) {
+export default function DirectoryView({ members, me, loading, onMessage, onRequireAuth }: DirectoryViewProps) {
   const [filter, setFilter] = useState<Filter>('todo');
   const [search, setSearch] = useState('');
   const q = search.trim().toLowerCase();
@@ -140,7 +142,7 @@ export default function DirectoryView({ members, me, loading, onMessage }: Direc
                 {isMe ? (
                   <span className="badge badge-blue">Eres tú</span>
                 ) : (
-                  <button type="button" className="btn btn-ghost btn-block" onClick={() => onMessage(m.id)}>
+                  <button type="button" className="btn btn-ghost btn-block" onClick={() => (!me && onRequireAuth ? onRequireAuth() : onMessage(m.id))}>
                     <MessageCircle size={17} aria-hidden="true" />
                     Enviar mensaje
                   </button>

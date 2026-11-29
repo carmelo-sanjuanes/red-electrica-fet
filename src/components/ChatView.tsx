@@ -1,10 +1,13 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { ArrowLeft, Briefcase, FlaskConical, Hash, MessagesSquare, Search, Send, Zap } from 'lucide-react';
+import { ArrowLeft, Briefcase, FlaskConical, Hash, LogIn, MessagesSquare, Search, Send, Zap } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import type { Channel, CreateMessagePayload, Member, Message } from '../types/community';
+import type { Channel, Conversation, CreateMessagePayload, Member, Message } from '../types/community';
 import Avatar from './Avatar';
-import { ROLE_LABEL, api, clockTime, dayLabel, errorText, memberMap } from './api';
+import { ROLE_LABEL, api, clockTime, dayLabel, errorText, isAuthError, memberMap } from './api';
+import DictationButton from './voice/DictationButton';
+import { appendDictation } from '../lib/voice/glossary';
+import '../styles/features.css';
 
 export interface ChatTarget {
   type: 'channel' | 'dm';
@@ -18,12 +21,17 @@ interface ChatViewProps {
   members: Member[];
   channels: Channel[];
   target: ChatTarget | null;
+  /** Abre el diálogo de ingreso. */
+  onRequireAuth?: () => void;
+  notify?: (text: string) => void;
 }
 
 type Active = { type: 'channel' | 'dm'; id: string };
 
-const THREAD_POLL_MS = 3000;
-const INBOX_POLL_MS = 6000;
+/** Sondeo incremental de la conversación abierta (solo con la pestaña visible). */
+export const THREAD_POLL_MS = 5000;
+const INBOX_POLL_MS = 15000;
+const MESSAGE_MAX = 2000;
 
 const CHANNEL_ICONS: Record<string, LucideIcon> = {
   hash: Hash,
@@ -32,121 +40,168 @@ const CHANNEL_ICONS: Record<string, LucideIcon> = {
   briefcase: Briefcase,
 };
 
-function signature(list: Message[]): string {
-  const last = list[list.length - 1];
-  return `${list.length}:${last?.id ?? ''}`;
+function isVisible(): boolean {
+  return typeof document === 'undefined' || document.visibilityState !== 'hidden';
 }
 
-function threadQuery(active: Active, meId: string): string {
-  return active.type === 'channel'
-    ? `/api/messages?channelId=${encodeURIComponent(active.id)}`
-    : `/api/messages?dmUserA=${encodeURIComponent(meId)}&dmUserB=${encodeURIComponent(active.id)}`;
+/** Une mensajes nuevos sin duplicar (por id) y en orden cronológico. */
+export function mergeMessages(prev: Message[], incoming: Message[]): Message[] {
+  if (incoming.length === 0) return prev;
+  const seen = new Set(prev.map((m) => m.id));
+  const added = incoming.filter((m) => !seen.has(m.id));
+  if (added.length === 0) return prev;
+  return [...prev, ...added].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
-export default function ChatView({ me, members, channels, target }: ChatViewProps) {
-  const [active, setActive] = useState<Active | null>(null);
-  const [threadOpen, setThreadOpen] = useState(false);
+// ---------- Sin sesión ----------
+
+function SignedOut({ onRequireAuth }: { onRequireAuth?: () => void }) {
+  return (
+    <section className="view" aria-labelledby="chat-title">
+      <div className="card signed-out">
+        <MessagesSquare size={44} aria-hidden="true" style={{ color: 'var(--text-muted)' }} />
+        <h1 id="chat-title" className="view-title" style={{ fontSize: 24 }}>
+          Mensajes
+        </h1>
+        <p className="soft">Ingresa para ver y enviar mensajes</p>
+        <button type="button" className="btn btn-primary" onClick={() => onRequireAuth?.()}>
+          <LogIn size={18} aria-hidden="true" />
+          Ingresar
+        </button>
+      </div>
+    </section>
+  );
+}
+
+// ---------- Conversación abierta ----------
+
+interface Pending {
+  tempId: string;
+  text: string;
+  createdAt: string;
+  status: 'sending' | 'failed';
+  error?: string;
+}
+
+interface ThreadProps {
+  me: Member;
+  active: Active;
+  byId: Map<string, Member>;
+  channel?: Channel;
+  partner?: Member;
+  onBack: () => void;
+  onSent: () => void;
+  onRequireAuth?: () => void;
+  notify?: (text: string) => void;
+}
+
+function ChatThread({ me, active, byId, channel, partner, onBack, onSent, onRequireAuth, notify }: ThreadProps) {
   const [messages, setMessages] = useState<Message[]>([]);
-  const [loadingThread, setLoadingThread] = useState(false);
-  const [inbox, setInbox] = useState<Message[]>([]);
-  const [search, setSearch] = useState('');
-  const [draft, setDraft] = useState('');
-  const [sending, setSending] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState<Pending[]>([]);
+  const [draft, setDraft] = useState('');
+  const [liveText, setLiveText] = useState('');
 
-  const byId = useMemo(() => memberMap(members), [members]);
-  const meId = me?.id ?? '';
-  const activeKey = active ? `${active.type}:${active.id}:${meId}` : '';
-  const activeKeyRef = useRef(activeKey);
-  activeKeyRef.current = activeKey;
-  const sigRef = useRef('');
+  const lastAtRef = useRef<string | null>(null);
+  const knownRef = useRef(new Set<string>());
   const scrollRef = useRef<HTMLDivElement>(null);
   const nearBottomRef = useRef(true);
   const forceScrollRef = useRef(true);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const authCbRef = useRef(onRequireAuth);
+  const notifyRef = useRef(notify);
+  const byIdRef = useRef(byId);
 
-  // Abrir el destino solicitado desde otra sección (empleos, cursos, directorio…)
   useEffect(() => {
-    if (!target) return;
-    setActive({ type: target.type, id: target.id });
-    setThreadOpen(true);
-    setSearch('');
-  }, [target]);
+    authCbRef.current = onRequireAuth;
+    notifyRef.current = notify;
+    byIdRef.current = byId;
+  });
 
-  // Canal por defecto
-  useEffect(() => {
-    if (!active && !target && channels.length > 0) {
-      setActive({ type: 'channel', id: channels[0]!.id });
+  const query =
+    active.type === 'channel'
+      ? `channelId=${encodeURIComponent(active.id)}`
+      : `withUser=${encodeURIComponent(active.id)}`;
+  const meId = me.id;
+
+  function remember(list: Message[]) {
+    for (const m of list) {
+      knownRef.current.add(m.id);
+      if (!lastAtRef.current || m.createdAt > lastAtRef.current) lastAtRef.current = m.createdAt;
     }
-  }, [active, target, channels]);
+  }
 
-  // ---- Conversación activa con actualización suave ----
-  const fetchThread = useCallback(
-    async (silent: boolean) => {
-      if (!active || !meId) return;
-      const key = activeKeyRef.current;
-      if (!silent) setLoadingThread(true);
+  // Carga inicial + sondeo incremental (?after=) cada 5 s con la pestaña visible.
+  useEffect(() => {
+    let cancelled = false;
+    let stopped = false;
+    let inFlight = false;
+    const ctrl = new AbortController();
+
+    async function poll(initial: boolean) {
+      if (inFlight || stopped) return;
+      inFlight = true;
       try {
-        const list = await api.get<Message[]>(threadQuery(active, meId));
-        if (activeKeyRef.current !== key) return;
-        const sig = signature(list);
-        if (sig !== sigRef.current) {
-          sigRef.current = sig;
-          setMessages(list);
+        const after = lastAtRef.current;
+        const url = `/api/messages?${query}${after ? `&after=${encodeURIComponent(after)}` : ''}`;
+        const list = await api.get<Message[]>(url, { signal: ctrl.signal });
+        if (cancelled) return;
+        const fresh = list.filter((m) => !knownRef.current.has(m.id));
+        remember(list);
+        if (fresh.length > 0) {
+          setMessages((prev) => mergeMessages(prev, fresh));
+          // Solo se anuncian mensajes nuevos de otras personas, nunca el historial.
+          const others = initial ? [] : fresh.filter((m) => m.senderId !== meId);
+          if (others.length === 1) {
+            const who = byIdRef.current.get(others[0]!.senderId)?.name ?? 'un miembro';
+            setLiveText(`Nuevo mensaje de ${who}: ${others[0]!.text}`);
+          } else if (others.length > 1) {
+            setLiveText(`${others.length} mensajes nuevos`);
+          }
         }
         setError(null);
       } catch (err) {
-        if (!silent && activeKeyRef.current === key) setError(errorText(err));
+        if (cancelled) return;
+        if (isAuthError(err)) {
+          stopped = true;
+          setError('Tu sesión terminó. Ingresa de nuevo para seguir conversando.');
+          authCbRef.current?.();
+        } else if (initial) {
+          setError(errorText(err));
+        }
       } finally {
-        if (!silent && activeKeyRef.current === key) setLoadingThread(false);
+        inFlight = false;
+        if (initial && !cancelled) setLoading(false);
       }
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeKey],
-  );
-
-  useEffect(() => {
-    if (!active) return;
-    sigRef.current = '';
-    forceScrollRef.current = true;
-    setMessages([]);
-    void fetchThread(false);
-    const timer = window.setInterval(() => {
-      if (!document.hidden) void fetchThread(true);
-    }, THREAD_POLL_MS);
-    return () => window.clearInterval(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeKey]);
-
-  // ---- Bandeja de mensajes directos ----
-  const fetchInbox = useCallback(async () => {
-    if (!meId) return;
-    try {
-      const list = await api.get<Message[]>(`/api/messages?dmUserA=${encodeURIComponent(meId)}`);
-      setInbox((prev) => (signature(prev) === signature(list) ? prev : list));
-    } catch {
-      /* la bandeja se reintenta en el siguiente ciclo */
     }
-  }, [meId]);
 
-  useEffect(() => {
-    void fetchInbox();
+    void poll(true);
     const timer = window.setInterval(() => {
-      if (!document.hidden) void fetchInbox();
-    }, INBOX_POLL_MS);
-    return () => window.clearInterval(timer);
-  }, [fetchInbox]);
+      if (isVisible()) void poll(false);
+    }, THREAD_POLL_MS);
+    const onVisibility = () => {
+      if (isVisible()) void poll(false);
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      cancelled = true;
+      ctrl.abort();
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [query, meId]);
 
-  // ---- Desplazamiento automático ----
+  // Desplazamiento automático: al abrir, si se está cerca del final o si el mensaje es propio.
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     const last = messages[messages.length - 1];
-    if (forceScrollRef.current || nearBottomRef.current || last?.senderId === meId) {
-      el.scrollTo({ top: el.scrollHeight, behavior: forceScrollRef.current ? 'auto' : 'smooth' });
+    if (forceScrollRef.current || nearBottomRef.current || pending.length > 0 || last?.senderId === meId) {
+      if (typeof el.scrollTo === 'function') el.scrollTo({ top: el.scrollHeight });
       if (messages.length > 0) forceScrollRef.current = false;
     }
-  }, [messages, meId]);
+  }, [messages, pending.length, meId]);
 
   function onScroll() {
     const el = scrollRef.current;
@@ -154,29 +209,297 @@ export default function ChatView({ me, members, channels, target }: ChatViewProp
     nearBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
   }
 
-  // ---- Hilos de mensajes directos ----
-  const dmThreads = useMemo(() => {
-    const map = new Map<string, Message>();
-    for (const m of inbox) {
-      const partner = m.dmUserA === meId ? m.dmUserB : m.dmUserA;
-      if (!partner || partner === meId) continue;
-      const prev = map.get(partner);
-      if (!prev || prev.createdAt < m.createdAt) map.set(partner, m);
+  async function deliver(p: Pending) {
+    setPending((list) => list.map((x) => (x.tempId === p.tempId ? { ...x, status: 'sending', error: undefined } : x)));
+    const payload: CreateMessagePayload =
+      active.type === 'channel' ? { text: p.text, channelId: active.id } : { text: p.text, toUserId: active.id };
+    try {
+      const saved = await api.post<Message>('/api/messages', payload);
+      remember([saved]);
+      setMessages((prev) => mergeMessages(prev, [saved]));
+      setPending((list) => list.filter((x) => x.tempId !== p.tempId));
+      onSent();
+    } catch (err) {
+      setPending((list) =>
+        list.map((x) => (x.tempId === p.tempId ? { ...x, status: 'failed', error: errorText(err) } : x)),
+      );
+      if (isAuthError(err)) onRequireAuth?.();
+      else notify?.('No se envió el mensaje. Puedes reintentarlo.');
     }
-    const list = [...map.entries()]
-      .map(([partnerId, last]) => ({ partnerId, last: last as Message | null }))
-      .sort((a, b) => (b.last?.createdAt ?? '').localeCompare(a.last?.createdAt ?? ''));
-    if (active?.type === 'dm' && !map.has(active.id)) {
-      list.unshift({ partnerId: active.id, last: null });
+  }
+
+  function send() {
+    const text = draft.trim();
+    if (!text) return;
+    const p: Pending = {
+      tempId: `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      text,
+      createdAt: new Date().toISOString(),
+      status: 'sending',
+    };
+    setDraft('');
+    setPending((list) => [...list, p]);
+    void deliver(p);
+    inputRef.current?.focus();
+  }
+
+  function discard(tempId: string) {
+    setPending((list) => list.filter((x) => x.tempId !== tempId));
+  }
+
+  function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      send();
+    }
+  }
+
+  const title = channel ? `#${channel.name}` : partner ? partner.name : 'Conversación';
+  const placeholder = channel ? `Escribe en #${channel.name}` : partner ? `Escribe a ${partner.name}` : 'Escribe un mensaje';
+
+  return (
+    <>
+      <div className="chat-thread-head">
+        <button type="button" className="icon-btn plain chat-back" onClick={onBack} aria-label="Volver a la lista de conversaciones">
+          <ArrowLeft size={20} aria-hidden="true" />
+        </button>
+        {channel && (
+          <>
+            <span className="channel-hash" aria-hidden="true">
+              {(() => {
+                const Icon = CHANNEL_ICONS[channel.icon] ?? Hash;
+                return <Icon size={18} />;
+              })()}
+            </span>
+            <div style={{ minWidth: 0 }}>
+              <h2 style={{ fontSize: 17 }}>#{channel.name}</h2>
+              <p className="small muted" style={{ lineHeight: 1.35 }}>
+                {channel.description}
+              </p>
+            </div>
+          </>
+        )}
+        {!channel && (
+          <>
+            <Avatar member={partner} name={partner?.name} showPresence />
+            <div style={{ minWidth: 0 }}>
+              <h2 style={{ fontSize: 17 }}>{partner?.name ?? 'Miembro'}</h2>
+              {partner && (
+                <p className="small muted" style={{ lineHeight: 1.35 }}>
+                  {partner.online ? 'En línea' : 'Desconectado'} · {partner.headline}
+                </p>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Historial recorrible con teclado (flechas, Re Pág/Av Pág). Los mensajes nuevos de otros se anuncian aparte. */}
+      <div
+        className="chat-messages"
+        ref={scrollRef}
+        onScroll={onScroll}
+        role="log"
+        aria-live="off"
+        aria-label={`Mensajes de ${title}`}
+        aria-busy={loading}
+        // Región desplazable: debe poder enfocarse para recorrerla con el teclado (WCAG 2.1.1).
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
+      >
+        {loading && messages.length === 0 && <p className="small muted">Cargando conversación…</p>}
+        {!loading && messages.length === 0 && pending.length === 0 && !error && (
+          <div className="chat-empty">
+            <div>
+              <MessagesSquare size={40} aria-hidden="true" style={{ color: 'var(--text-muted)' }} />
+              <p className="strong" style={{ marginTop: 8 }}>
+                {partner ? `Saluda a ${partner.name.split(' ')[0]}` : 'Aún no hay mensajes'}
+              </p>
+              <p className="small">Escribe el primer mensaje cuando quieras.</p>
+            </div>
+          </div>
+        )}
+        {messages.map((m, i) => {
+          const prev = messages[i - 1];
+          const newDay = !prev || dayLabel(prev.createdAt) !== dayLabel(m.createdAt);
+          const cont =
+            !!prev &&
+            !newDay &&
+            prev.senderId === m.senderId &&
+            new Date(m.createdAt).getTime() - new Date(prev.createdAt).getTime() < 5 * 60 * 1000;
+          const sender = byId.get(m.senderId);
+          const mine = m.senderId === meId;
+          return (
+            <Fragment key={m.id}>
+              {newDay && <div className="day-sep">{dayLabel(m.createdAt)}</div>}
+              <div className={`msg${mine ? ' mine' : ''}${cont ? ' cont' : ''}`}>
+                {!cont && !mine && <Avatar member={sender} name={sender?.name} size="sm" />}
+                <div className="msg-col">
+                  {!cont ? (
+                    <div className="msg-meta">
+                      <strong className={mine ? 'sr-only' : undefined}>{mine ? 'Tú' : (sender?.name ?? 'Miembro')}</strong>
+                      <time dateTime={m.createdAt}>{clockTime(m.createdAt)}</time>
+                    </div>
+                  ) : (
+                    <span className="sr-only">
+                      {mine ? 'Tú' : (sender?.name ?? 'Miembro')}, {clockTime(m.createdAt)}:
+                    </span>
+                  )}
+                  <div className="bubble">{m.text}</div>
+                </div>
+              </div>
+            </Fragment>
+          );
+        })}
+        {pending.map((p) => (
+          <div key={p.tempId} className="msg mine">
+            <div className="msg-col">
+              <div className={`bubble ${p.status === 'failed' ? 'failed' : 'pending'}`}>{p.text}</div>
+              {p.status === 'sending' ? (
+                <span className="msg-state">Enviando…</span>
+              ) : (
+                <span className="msg-state failed">
+                  No se envió
+                  <span aria-hidden="true">·</span>
+                  <button type="button" onClick={() => void deliver(p)}>
+                    Reintentar
+                  </button>
+                  <span aria-hidden="true">·</span>
+                  <button type="button" onClick={() => discard(p.tempId)}>
+                    Descartar
+                  </button>
+                </span>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {liveText}
+      </div>
+
+      {error && (
+        <div className="error-banner" role="alert" style={{ margin: '0 20px 8px' }}>
+          <span style={{ flex: 1 }}>{error}</span>
+        </div>
+      )}
+
+      <form
+        className="chat-input"
+        onSubmit={(e) => {
+          e.preventDefault();
+          send();
+        }}
+      >
+        <label htmlFor="chat-draft" className="sr-only">
+          {placeholder}
+        </label>
+        <textarea
+          id="chat-draft"
+          ref={inputRef}
+          className="textarea"
+          rows={1}
+          placeholder={placeholder}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={onKeyDown}
+          maxLength={MESSAGE_MAX}
+        />
+        <DictationButton compact fieldLabel="el mensaje" onText={(t) => setDraft((d) => appendDictation(d, t, MESSAGE_MAX))} />
+        <button type="submit" className="btn btn-primary" disabled={!draft.trim()} aria-label="Enviar mensaje">
+          <Send size={18} aria-hidden="true" />
+          <span className="hide-sm" aria-hidden="true">
+            Enviar
+          </span>
+        </button>
+      </form>
+    </>
+  );
+}
+
+// ---------- Lista + conversación (con sesión) ----------
+
+function ChatInner({
+  me,
+  members,
+  channels,
+  target,
+  onRequireAuth,
+  notify,
+}: Omit<ChatViewProps, 'me'> & { me: Member }) {
+  const [seenTarget, setSeenTarget] = useState<ChatTarget | null>(target);
+  const [active, setActive] = useState<Active | null>(target ? { type: target.type, id: target.id } : null);
+  const [threadOpen, setThreadOpen] = useState(!!target);
+  const [search, setSearch] = useState('');
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [inboxTick, setInboxTick] = useState(0);
+  const authCbRef = useRef(onRequireAuth);
+
+  useEffect(() => {
+    authCbRef.current = onRequireAuth;
+  });
+
+  // Destino solicitado desde otra sección (empleos, cursos, directorio…): se ajusta durante el render.
+  if (target && target !== seenTarget) {
+    setSeenTarget(target);
+    setActive({ type: target.type, id: target.id });
+    setThreadOpen(true);
+    setSearch('');
+  }
+
+  const byId = useMemo(() => memberMap(members), [members]);
+  const meId = me.id;
+  const firstChannelId = channels[0]?.id;
+  const current = useMemo<Active | null>(
+    () => active ?? (firstChannelId ? { type: 'channel', id: firstChannelId } : null),
+    [active, firstChannelId],
+  );
+  const activeKey = current ? `${current.type}:${current.id}` : '';
+
+  // Bandeja de mensajes directos (GET /api/conversations).
+  useEffect(() => {
+    let cancelled = false;
+    let stopped = false;
+    const ctrl = new AbortController();
+    async function load() {
+      if (stopped) return;
+      try {
+        const list = await api.get<Conversation[]>('/api/conversations', { signal: ctrl.signal });
+        if (!cancelled) setConversations(list);
+      } catch (err) {
+        if (cancelled) return;
+        if (isAuthError(err)) {
+          stopped = true;
+          authCbRef.current?.();
+        }
+        /* otros errores: se reintenta en el siguiente ciclo */
+      }
+    }
+    void load();
+    const timer = window.setInterval(() => {
+      if (isVisible()) void load();
+    }, INBOX_POLL_MS);
+    return () => {
+      cancelled = true;
+      ctrl.abort();
+      window.clearInterval(timer);
+    };
+  }, [meId, inboxTick]);
+
+  const dmThreads = useMemo(() => {
+    const list = conversations
+      .filter((c) => c.withUserId !== meId)
+      .map((c) => ({ partnerId: c.withUserId, last: c.lastMessage as Message | null }));
+    if (current?.type === 'dm' && !list.some((t) => t.partnerId === current.id)) {
+      list.unshift({ partnerId: current.id, last: null });
     }
     return list;
-  }, [inbox, meId, active]);
+  }, [conversations, meId, current]);
 
   const q = search.trim().toLowerCase();
   const visibleChannels = q ? channels.filter((c) => c.name.toLowerCase().includes(q)) : channels;
-  const visibleDms = q
-    ? dmThreads.filter((t) => (byId.get(t.partnerId)?.name ?? '').toLowerCase().includes(q))
-    : dmThreads;
+  const visibleDms = q ? dmThreads.filter((t) => (byId.get(t.partnerId)?.name ?? '').toLowerCase().includes(q)) : dmThreads;
   const people = q
     ? members
         .filter(
@@ -191,71 +514,16 @@ export default function ChatView({ me, members, channels, target }: ChatViewProp
   function open(next: Active) {
     setActive(next);
     setThreadOpen(true);
-    setDraft('');
-    window.setTimeout(() => inputRef.current?.focus(), 50);
+    window.setTimeout(() => document.getElementById('chat-draft')?.focus(), 50);
   }
 
-  async function send() {
-    const text = draft.trim();
-    if (!text || !active || !me || sending) return;
-    const payload: CreateMessagePayload =
-      active.type === 'channel'
-        ? { senderId: me.id, text, channelId: active.id }
-        : { senderId: me.id, text, dmUserA: me.id, dmUserB: active.id };
-    const temp: Message = {
-      id: `tmp-${Date.now()}`,
-      channelId: active.type === 'channel' ? active.id : null,
-      dmUserA: active.type === 'dm' ? me.id : null,
-      dmUserB: active.type === 'dm' ? active.id : null,
-      senderId: me.id,
-      text,
-      createdAt: new Date().toISOString(),
-    };
-    const key = activeKeyRef.current;
-    setSending(true);
-    setDraft('');
-    setMessages((prev) => [...prev, temp]);
-    try {
-      const saved = await api.post<Message>('/api/messages', payload);
-      if (activeKeyRef.current === key) {
-        setMessages((prev) => {
-          const next = prev.map((m) => (m.id === temp.id ? saved : m));
-          sigRef.current = signature(next);
-          return next;
-        });
-      }
-      if (active.type === 'dm') void fetchInbox();
-      setError(null);
-    } catch (err) {
-      setMessages((prev) => prev.filter((m) => m.id !== temp.id));
-      setDraft(text);
-      setError(errorText(err));
-    } finally {
-      setSending(false);
-      inputRef.current?.focus();
-    }
-  }
-
-  function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
-    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-      e.preventDefault();
-      void send();
-    }
-  }
-
-  const activeChannel = active?.type === 'channel' ? channels.find((c) => c.id === active.id) : undefined;
-  const activePartner = active?.type === 'dm' ? byId.get(active.id) : undefined;
-  const placeholder = activeChannel
-    ? `Escribe en #${activeChannel.name}`
-    : activePartner
-      ? `Escribe a ${activePartner.name}`
-      : 'Escribe un mensaje';
+  const activeChannel = current?.type === 'channel' ? channels.find((c) => c.id === current.id) : undefined;
+  const activePartner = current?.type === 'dm' ? byId.get(current.id) : undefined;
 
   return (
     <section className="chat-wrap" style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
       <h1 className="sr-only">Mensajes y chat en vivo</h1>
       <div className={`chat${threadOpen ? ' thread-open' : ''}`}>
-        {/* ---- Lista de canales y conversaciones ---- */}
         <div className="chat-list">
           <div className="chat-list-head">
             <h2 style={{ fontSize: 20, marginBottom: 12 }}>Mensajes</h2>
@@ -273,11 +541,11 @@ export default function ChatView({ me, members, channels, target }: ChatViewProp
               />
             </div>
           </div>
-          <div className="chat-list-scroll">
-            {visibleChannels.length > 0 && <div className="chat-group-label">Canales</div>}
+          <nav className="chat-list-scroll" aria-label="Canales y conversaciones">
+            {visibleChannels.length > 0 && <h3 className="chat-group-label">Canales</h3>}
             {visibleChannels.map((c) => {
               const Icon = CHANNEL_ICONS[c.icon] ?? Hash;
-              const isActive = active?.type === 'channel' && active.id === c.id;
+              const isActive = current?.type === 'channel' && current.id === c.id;
               return (
                 <button
                   key={c.id}
@@ -301,13 +569,11 @@ export default function ChatView({ me, members, channels, target }: ChatViewProp
               );
             })}
 
-            {visibleDms.length > 0 && <div className="chat-group-label">Mensajes directos</div>}
+            {visibleDms.length > 0 && <h3 className="chat-group-label">Mensajes directos</h3>}
             {visibleDms.map(({ partnerId, last }) => {
               const partner = byId.get(partnerId);
-              const isActive = active?.type === 'dm' && active.id === partnerId;
-              const preview = last
-                ? `${last.senderId === meId ? 'Tú: ' : ''}${last.text}`
-                : 'Nueva conversación';
+              const isActive = current?.type === 'dm' && current.id === partnerId;
+              const preview = last ? `${last.senderId === meId ? 'Tú: ' : ''}${last.text}` : 'Nueva conversación';
               return (
                 <button
                   key={partnerId}
@@ -329,7 +595,7 @@ export default function ChatView({ me, members, channels, target }: ChatViewProp
               );
             })}
 
-            {people.length > 0 && <div className="chat-group-label">Personas</div>}
+            {people.length > 0 && <h3 className="chat-group-label">Personas</h3>}
             {people.map((m) => (
               <button
                 key={m.id}
@@ -363,145 +629,29 @@ export default function ChatView({ me, members, channels, target }: ChatViewProp
                 Busca a cualquier miembro por su nombre para escribirle directamente.
               </p>
             )}
-          </div>
+          </nav>
         </div>
 
-        {/* ---- Conversación ---- */}
         <div className="chat-thread">
-          {active ? (
-            <>
-              <div className="chat-thread-head">
-                <button
-                  type="button"
-                  className="icon-btn plain chat-back"
-                  onClick={() => setThreadOpen(false)}
-                  aria-label="Volver a la lista de conversaciones"
-                >
-                  <ArrowLeft size={20} aria-hidden="true" />
-                </button>
-                {activeChannel && (
-                  <>
-                    <span className="channel-hash" aria-hidden="true">
-                      {(() => {
-                        const Icon = CHANNEL_ICONS[activeChannel.icon] ?? Hash;
-                        return <Icon size={18} />;
-                      })()}
-                    </span>
-                    <div style={{ minWidth: 0 }}>
-                      <h2 style={{ fontSize: 17 }}>#{activeChannel.name}</h2>
-                      <p className="small muted" style={{ lineHeight: 1.35 }}>
-                        {activeChannel.description}
-                      </p>
-                    </div>
-                  </>
-                )}
-                {activePartner && (
-                  <>
-                    <Avatar member={activePartner} showPresence />
-                    <div style={{ minWidth: 0 }}>
-                      <h2 style={{ fontSize: 17 }}>{activePartner.name}</h2>
-                      <p className="small muted" style={{ lineHeight: 1.35 }}>
-                        {activePartner.online ? 'En línea' : 'Desconectado'} · {activePartner.headline}
-                      </p>
-                    </div>
-                  </>
-                )}
-              </div>
-
-              <div
-                className="chat-messages"
-                ref={scrollRef}
-                onScroll={onScroll}
-                role="log"
-                aria-live="polite"
-                aria-label="Mensajes de la conversación"
-              >
-                {loadingThread && messages.length === 0 && <p className="small muted">Cargando conversación…</p>}
-                {!loadingThread && messages.length === 0 && (
-                  <div className="chat-empty">
-                    <div>
-                      <MessagesSquare size={40} aria-hidden="true" style={{ color: 'var(--border-strong)' }} />
-                      <p className="strong" style={{ marginTop: 8 }}>
-                        {activePartner ? `Saluda a ${activePartner.name.split(' ')[0]}` : 'Aún no hay mensajes'}
-                      </p>
-                      <p className="small">Escribe el primer mensaje cuando quieras.</p>
-                    </div>
-                  </div>
-                )}
-                {messages.map((m, i) => {
-                  const prev = messages[i - 1];
-                  const newDay = !prev || dayLabel(prev.createdAt) !== dayLabel(m.createdAt);
-                  const cont =
-                    !!prev &&
-                    !newDay &&
-                    prev.senderId === m.senderId &&
-                    new Date(m.createdAt).getTime() - new Date(prev.createdAt).getTime() < 5 * 60 * 1000;
-                  const sender = byId.get(m.senderId);
-                  const mine = m.senderId === meId;
-                  return (
-                    <Fragment key={m.id}>
-                      {newDay && <div className="day-sep">{dayLabel(m.createdAt)}</div>}
-                      <div className={`msg${mine ? ' mine' : ''}${cont ? ' cont' : ''}`}>
-                        {!cont && !mine && <Avatar member={sender} name={sender?.name} size="sm" />}
-                        <div className="msg-col">
-                          {!cont && (
-                            <div className="msg-meta">
-                              {!mine && <strong>{sender?.name ?? 'Miembro'}</strong>}
-                              <time dateTime={m.createdAt}>{clockTime(m.createdAt)}</time>
-                            </div>
-                          )}
-                          <div className="bubble" style={m.id.startsWith('tmp-') ? { opacity: 0.7 } : undefined}>
-                            {m.text}
-                          </div>
-                        </div>
-                      </div>
-                    </Fragment>
-                  );
-                })}
-              </div>
-
-              {error && (
-                <div className="error-banner" role="alert" style={{ margin: '0 20px 8px' }}>
-                  {error}
-                </div>
-              )}
-
-              <form
-                className="chat-input"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void send();
-                }}
-              >
-                <label htmlFor="chat-draft" className="sr-only">
-                  {placeholder}
-                </label>
-                <textarea
-                  id="chat-draft"
-                  ref={inputRef}
-                  className="textarea"
-                  rows={1}
-                  placeholder={placeholder}
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  onKeyDown={onKeyDown}
-                  maxLength={2000}
-                />
-                <button
-                  type="submit"
-                  className="btn btn-primary"
-                  disabled={!draft.trim() || sending || !me}
-                  aria-label="Enviar mensaje"
-                >
-                  <Send size={18} aria-hidden="true" />
-                  <span className="hide-sm">Enviar</span>
-                </button>
-              </form>
-            </>
+          {current ? (
+            <ChatThread
+              key={`${activeKey}:${meId}`}
+              me={me}
+              active={current}
+              byId={byId}
+              channel={activeChannel}
+              partner={activePartner}
+              onBack={() => setThreadOpen(false)}
+              onSent={() => {
+                if (current.type === 'dm') setInboxTick((n) => n + 1);
+              }}
+              onRequireAuth={onRequireAuth}
+              notify={notify}
+            />
           ) : (
             <div className="chat-empty">
               <div>
-                <MessagesSquare size={44} aria-hidden="true" style={{ color: 'var(--border-strong)' }} />
+                <MessagesSquare size={44} aria-hidden="true" style={{ color: 'var(--text-muted)' }} />
                 <p className="strong" style={{ marginTop: 8 }}>
                   Elige un canal o una conversación
                 </p>
@@ -512,4 +662,10 @@ export default function ChatView({ me, members, channels, target }: ChatViewProp
       </div>
     </section>
   );
+}
+
+export default function ChatView(props: ChatViewProps) {
+  const { me, onRequireAuth } = props;
+  if (!me) return <SignedOut onRequireAuth={onRequireAuth} />;
+  return <ChatInner key={me.id} {...props} me={me} />;
 }

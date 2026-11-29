@@ -1,30 +1,77 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
-import { CheckCircle2, RefreshCw, WifiOff } from 'lucide-react';
-import type { Ad, Channel, Course, Job, Member, Post } from './types/community';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
+import { CheckCircle2, LogIn, RefreshCw, UserPlus, WifiOff } from 'lucide-react';
+import type { Ad, Channel, Course, DeleteResponse, Job, Member, MeResponse, Post } from './types/community';
 import Sidebar, { MobileNav, MobileTopbar } from './components/Sidebar';
-import type { ViewId } from './components/Sidebar';
 import FeedView from './components/FeedView';
 import ChatView from './components/ChatView';
 import type { ChatTarget } from './components/ChatView';
 import MarketplaceView from './components/MarketplaceView';
 import CoursesView from './components/CoursesView';
 import DirectoryView from './components/DirectoryView';
+import ForumView from './components/ForumView';
 import AdsPanel from './components/AdsPanel';
 import ProgressiveComposer from './components/ProgressiveComposer';
 import type { ComposerKind, Published } from './components/ProgressiveComposer';
-import { api, errorText } from './components/api';
-
-const ME_KEY = 'red-electrica-fet:me';
-const DEFAULT_ME = 'm-carmelo';
+import { api, errorText, isAuthError } from './components/api';
+import AuthDialog from './components/shell/AuthDialog';
+import type { AuthTab } from './components/shell/AuthDialog';
+import ProfileDialog from './components/shell/ProfileDialog';
+import PreferencesDialog from './components/shell/PreferencesDialog';
+import SearchBox from './components/shell/SearchBox';
+import type { SearchHit } from './components/shell/SearchBox';
+import { VIEW_TITLE, documentTitle, toHash, useHashRoute } from './lib/router';
+import type { Route, ViewId } from './lib/router';
+import { usePrefs } from './lib/prefs';
 
 interface ComposerState {
   open: boolean;
   kind?: ComposerKind;
 }
 
+interface AuthState {
+  open: boolean;
+  tab: AuthTab;
+  reason: string | null;
+}
+
+interface CommunityData {
+  members: Member[];
+  posts: Post[];
+  jobs: Job[];
+  courses: Course[];
+  ads: Ad[];
+  channels: Channel[];
+}
+
+const TOAST_MS = 6000;
+
+async function fetchCommunity(): Promise<CommunityData> {
+  const [members, posts, jobs, courses, ads, channels] = await Promise.all([
+    api.get<Member[]>('/api/members'),
+    api.get<Post[]>('/api/posts'),
+    api.get<Job[]>('/api/jobs'),
+    api.get<Course[]>('/api/courses'),
+    api.get<Ad[]>('/api/ads'),
+    api.get<Channel[]>('/api/channels'),
+  ]);
+  return { members, posts, jobs, courses, ads, channels };
+}
+
+const replaceById = <T extends { id: string }>(list: T[], item: T) => list.map((x) => (x.id === item.id ? item : x));
+
+function upsertMember(list: Member[], m: Member): Member[] {
+  return list.some((x) => x.id === m.id) ? replaceById(list, m) : [...list, m];
+}
+
+const firstName = (name: string) => name.replace(/^(Dr\.|Dra\.|Ing\.|Lic\.|MSc\.)\s+/i, '').split(/\s+/)[0] ?? name;
+
 export default function App() {
-  const [view, setView] = useState<ViewId>('feed');
+  const [route, setRoute] = useHashRoute();
+  const view = route.view;
+  const [prefs, updatePrefs] = usePrefs();
+  const [me, setMe] = useState<Member | null>(null);
+  const [sessionChecked, setSessionChecked] = useState(false);
   const [members, setMembers] = useState<Member[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -33,67 +80,120 @@ export default function App() {
   const [channels, setChannels] = useState<Channel[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [meId, setMeId] = useState<string>(() => {
-    try {
-      return localStorage.getItem(ME_KEY) ?? DEFAULT_ME;
-    } catch {
-      return DEFAULT_ME;
-    }
-  });
   const [chatTarget, setChatTarget] = useState<ChatTarget | null>(null);
   const [composer, setComposer] = useState<ComposerState>({ open: false });
+  const [auth, setAuth] = useState<AuthState>({ open: false, tab: 'login', reason: null });
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [prefsOpen, setPrefsOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
   const mainRef = useRef<HTMLElement>(null);
-
-  const me = useMemo(
-    () => members.find((m) => m.id === meId) ?? members.find((m) => m.id === DEFAULT_ME) ?? members[0] ?? null,
-    [members, meId],
-  );
+  const announcerRef = useRef<HTMLDivElement>(null);
 
   const notify = useCallback((text: string) => {
     window.clearTimeout(toastTimer.current);
     setToast(text);
-    toastTimer.current = window.setTimeout(() => setToast(null), 3200);
+    toastTimer.current = window.setTimeout(() => setToast(null), TOAST_MS);
   }, []);
 
-  const loadAll = useCallback(async () => {
+  const applyData = useCallback((data: CommunityData) => {
+    setMembers(data.members);
+    setPosts(data.posts);
+    setJobs(data.jobs);
+    setCourses(data.courses);
+    setAds(data.ads);
+    setChannels(data.channels);
+  }, []);
+
+  // Carga inicial: datos públicos + sesión. Los setState ocurren en callbacks (no en el cuerpo del efecto).
+  useEffect(() => {
+    let alive = true;
+    fetchCommunity()
+      .then((data) => alive && applyData(data))
+      .catch((err: unknown) => alive && setLoadError(errorText(err)))
+      .finally(() => alive && setLoading(false));
+    api
+      .get<MeResponse>('/api/auth/me')
+      .then((res) => alive && setMe(res.user))
+      .catch(() => undefined)
+      .finally(() => alive && setSessionChecked(true));
+    return () => {
+      alive = false;
+    };
+  }, [applyData]);
+
+  const reload = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
     try {
-      const [m, p, j, c, a, ch] = await Promise.all([
-        api.get<Member[]>('/api/members'),
-        api.get<Post[]>('/api/posts'),
-        api.get<Job[]>('/api/jobs'),
-        api.get<Course[]>('/api/courses'),
-        api.get<Ad[]>('/api/ads'),
-        api.get<Channel[]>('/api/channels'),
-      ]);
-      setMembers(m);
-      setPosts(p);
-      setJobs(j);
-      setCourses(c);
-      setAds(a);
-      setChannels(ch);
+      applyData(await fetchCommunity());
     } catch (err) {
       setLoadError(errorText(err));
     } finally {
       setLoading(false);
     }
-  }, []);
-
-  useEffect(() => {
-    void loadAll();
-  }, [loadAll]);
+  }, [applyData]);
 
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
 
-  // ---- Navegación ----
-  const navigate = useCallback((next: ViewId) => {
-    setView(next);
+  // ---- Navegación: título, anuncio y foco en cada cambio de ruta ----
+  // Se compara con la ruta anterior (no con un "primer render"): StrictMode ejecuta los efectos dos veces
+  // y no debe robar el foco al cargar la página.
+  const lastRouteKey = useRef(toHash(route));
+  useEffect(() => {
+    document.title = documentTitle(route);
+    const key = toHash(route);
+    if (key === lastRouteKey.current) return;
+    lastRouteKey.current = key;
+    if (announcerRef.current) announcerRef.current.textContent = `Cargado: ${VIEW_TITLE[route.view]}`;
     window.scrollTo({ top: 0 });
     mainRef.current?.focus({ preventScroll: true });
+  }, [route]);
+
+  const go = useCallback((next: Route) => setRoute(next), [setRoute]);
+  const navigate = useCallback((next: ViewId) => go({ view: next, threadId: null }), [go]);
+  const openThread = useCallback((id: string | null) => go({ view: 'forum', threadId: id }), [go]);
+
+  // ---- Sesión ----
+  const requireAuth = useCallback((reason?: string, tab: AuthTab = 'login') => {
+    setAuth({ open: true, tab, reason: reason ?? null });
   }, []);
+  const onRequireAuth = useCallback(() => requireAuth(), [requireAuth]);
+  const closeAuth = useCallback(() => setAuth((a) => ({ ...a, open: false })), []);
+
+  const sessionLost = useCallback(() => {
+    setMe(null);
+    requireAuth('Tu sesión terminó. Ingresa de nuevo para continuar.');
+  }, [requireAuth]);
+
+  function handleAuthenticated(user: Member, mode: AuthTab) {
+    setMe(user);
+    setMembers((prev) => upsertMember(prev, user));
+    setAuth((a) => ({ ...a, open: false }));
+    notify(
+      mode === 'register'
+        ? `¡Bienvenido, ${firstName(user.name)}! Tu cuenta quedó creada.`
+        : `Hola, ${firstName(user.name)}. Ya ingresaste.`,
+    );
+  }
+
+  async function logout() {
+    try {
+      await api.post('/api/auth/logout');
+    } catch {
+      /* aunque falle la red, se limpia la sesión local */
+    }
+    setMe(null);
+    setProfileOpen(false);
+    notify('Cerraste sesión. Puedes seguir leyendo.');
+  }
+
+  function handleProfileSaved(user: Member) {
+    setMe(user);
+    setMembers((prev) => upsertMember(prev, user));
+    setProfileOpen(false);
+    notify('Guardamos los cambios de tu perfil.');
+  }
 
   const openDM = useCallback(
     (memberId: string) => {
@@ -101,88 +201,158 @@ export default function App() {
         notify('Este es tu propio perfil.');
         return;
       }
+      if (!me) {
+        requireAuth('Para escribir mensajes necesitas ingresar.');
+        return;
+      }
       setChatTarget({ type: 'dm', id: memberId, nonce: Date.now() });
-      setView('chat');
-      window.scrollTo({ top: 0 });
+      navigate('chat');
     },
-    [me?.id, notify],
+    [me, notify, navigate, requireAuth],
   );
 
-  const openComposer = useCallback((kind?: ComposerKind) => setComposer({ open: true, kind }), []);
+  const openComposer = useCallback(
+    (kind?: ComposerKind) => {
+      if (!me) {
+        requireAuth('Para publicar necesitas ingresar.');
+        return;
+      }
+      setComposer({ open: true, kind });
+    },
+    [me, requireAuth],
+  );
   const closeComposer = useCallback(() => setComposer((c) => ({ ...c, open: false })), []);
 
-  function changeMe(id: string) {
-    setMeId(id);
-    try {
-      localStorage.setItem(ME_KEY, id);
-    } catch {
-      /* almacenamiento no disponible */
+  function handleSearch(hit: SearchHit) {
+    switch (hit.type) {
+      case 'member':
+        if (me && hit.id !== me.id) openDM(hit.id);
+        else navigate('directory');
+        break;
+      case 'post':
+        navigate('feed');
+        break;
+      case 'job':
+        navigate('marketplace');
+        break;
+      case 'course':
+        navigate('courses');
+        break;
+      case 'thread':
+        openThread(hit.id);
+        break;
     }
-    const who = members.find((m) => m.id === id);
-    if (who) notify(`Ahora participas como ${who.name}.`);
   }
 
   // ---- Acciones ----
-  const replace = <T extends { id: string }>(list: T[], item: T) => list.map((x) => (x.id === item.id ? item : x));
+  /** Maneja el error de una acción: 401 → pedir ingreso; otro → mensaje claro. */
+  function actionFailed(err: unknown) {
+    if (isAuthError(err)) sessionLost();
+    else notify(errorText(err));
+  }
 
   async function toggleLike(postId: string) {
-    if (!me) return;
+    if (!me) {
+      requireAuth('Para dar «Me gusta» necesitas ingresar.');
+      return;
+    }
+    const meId = me.id;
     // Respuesta inmediata en pantalla; el servidor confirma después.
     setPosts((prev) =>
       prev.map((p) => {
         if (p.id !== postId) return p;
-        const liked = p.likedBy.includes(me.id);
+        const liked = p.likedBy.includes(meId);
         return {
           ...p,
           likes: Math.max(0, p.likes + (liked ? -1 : 1)),
-          likedBy: liked ? p.likedBy.filter((id) => id !== me.id) : [...p.likedBy, me.id],
+          likedBy: liked ? p.likedBy.filter((id) => id !== meId) : [...p.likedBy, meId],
         };
       }),
     );
     try {
-      const updated = await api.post<Post>(`/api/posts/${postId}/like`, { userId: me.id });
-      setPosts((prev) => replace(prev, updated));
+      const updated = await api.post<Post>(`/api/posts/${encodeURIComponent(postId)}/like`);
+      setPosts((prev) => replaceById(prev, updated));
     } catch (err) {
-      notify(errorText(err));
-      void api.get<Post[]>('/api/posts').then(setPosts).catch(() => undefined);
+      actionFailed(err);
+      void api
+        .get<Post[]>('/api/posts')
+        .then(setPosts)
+        .catch(() => undefined);
     }
   }
 
   async function addComment(postId: string, text: string): Promise<boolean> {
-    if (!me) return false;
+    if (!me) {
+      requireAuth('Para comentar necesitas ingresar.');
+      return false;
+    }
     try {
-      const updated = await api.post<Post>(`/api/posts/${postId}/comments`, { authorId: me.id, text });
-      setPosts((prev) => replace(prev, updated));
+      const updated = await api.post<Post>(`/api/posts/${encodeURIComponent(postId)}/comments`, { text });
+      setPosts((prev) => replaceById(prev, updated));
       return true;
     } catch (err) {
-      notify(errorText(err));
+      actionFailed(err);
       return false;
     }
   }
 
-  async function applyJob(jobId: string) {
-    if (!me) return;
+  async function deletePost(postId: string) {
+    if (!me) {
+      requireAuth();
+      return;
+    }
     try {
-      const updated = await api.post<Job>(`/api/jobs/${jobId}/apply`, { userId: me.id });
-      setJobs((prev) => replace(prev, updated));
+      await api.del<DeleteResponse>(`/api/posts/${encodeURIComponent(postId)}`);
+      setPosts((prev) => prev.filter((p) => p.id !== postId));
+      notify('Eliminamos la publicación.');
+    } catch (err) {
+      actionFailed(err);
+    }
+  }
+
+  async function applyJob(jobId: string) {
+    if (!me) {
+      requireAuth('Para postularte o mostrar interés necesitas ingresar.');
+      return;
+    }
+    try {
+      const updated = await api.post<Job>(`/api/jobs/${encodeURIComponent(jobId)}/apply`);
+      setJobs((prev) => replaceById(prev, updated));
       notify(
         updated.kind === 'empleo'
           ? 'Tu postulación fue enviada. Puedes escribirle a quien publicó.'
           : 'Avisamos a quien publicó que te interesa.',
       );
     } catch (err) {
-      notify(errorText(err));
+      actionFailed(err);
     }
   }
 
   async function enrollCourse(courseId: string) {
-    if (!me) return;
+    if (!me) {
+      requireAuth('Para inscribirte en un curso necesitas ingresar.');
+      return;
+    }
     try {
-      const updated = await api.post<Course>(`/api/courses/${courseId}/enroll`, { userId: me.id });
-      setCourses((prev) => replace(prev, updated));
+      const updated = await api.post<Course>(`/api/courses/${encodeURIComponent(courseId)}/enroll`);
+      setCourses((prev) => replaceById(prev, updated));
       notify('¡Listo! Quedaste inscrito en el curso.');
     } catch (err) {
-      notify(errorText(err));
+      actionFailed(err);
+    }
+  }
+
+  async function cancelEnroll(courseId: string) {
+    if (!me) {
+      requireAuth();
+      return;
+    }
+    try {
+      const updated = await api.del<Course>(`/api/courses/${encodeURIComponent(courseId)}/enroll`);
+      setCourses((prev) => replaceById(prev, updated));
+      notify('Cancelamos tu inscripción en el curso.');
+    } catch (err) {
+      actionFailed(err);
     }
   }
 
@@ -190,23 +360,28 @@ export default function App() {
     switch (result.kind) {
       case 'post':
         setPosts((prev) => [result.item, ...prev.filter((p) => p.id !== result.item.id)]);
-        setView('feed');
+        navigate('feed');
         break;
       case 'empleo':
       case 'oferta':
       case 'demanda':
         setJobs((prev) => [result.item, ...prev.filter((j) => j.id !== result.item.id)]);
-        setView('marketplace');
+        navigate('marketplace');
         break;
       case 'course':
         setCourses((prev) => [result.item, ...prev.filter((c) => c.id !== result.item.id)]);
-        setView('courses');
+        navigate('courses');
         break;
       case 'ad':
         setAds((prev) => [result.item, ...prev.filter((a) => a.id !== result.item.id)]);
         break;
     }
-    window.scrollTo({ top: 0 });
+  }
+
+  function skipToContent(e: MouseEvent<HTMLAnchorElement>) {
+    // El hash lo usa el enrutador: se mueve el foco sin cambiar la URL.
+    e.preventDefault();
+    mainRef.current?.focus();
   }
 
   // ---- Render ----
@@ -216,7 +391,29 @@ export default function App() {
   let content: ReactNode;
   switch (view) {
     case 'chat':
-      content = <ChatView me={me} members={members} channels={channels} target={chatTarget} />;
+      content = (
+        <ChatView
+          me={me}
+          members={members}
+          channels={channels}
+          target={chatTarget}
+          notify={notify}
+          onRequireAuth={onRequireAuth}
+        />
+      );
+      break;
+    case 'forum':
+      content = (
+        <ForumView
+          me={me}
+          members={members}
+          threadId={route.threadId}
+          onOpenThread={openThread}
+          onMessage={openDM}
+          onRequireAuth={onRequireAuth}
+          notify={notify}
+        />
+      );
       break;
     case 'marketplace':
       content = (
@@ -228,6 +425,7 @@ export default function App() {
           onApply={applyJob}
           onMessage={openDM}
           onCompose={(kind) => openComposer(kind)}
+          onRequireAuth={onRequireAuth}
         />
       );
       break;
@@ -239,17 +437,28 @@ export default function App() {
           me={me}
           loading={loading}
           onEnroll={enrollCourse}
+          onCancelEnroll={cancelEnroll}
           onMessage={openDM}
           onCompose={() => openComposer('course')}
+          onRequireAuth={onRequireAuth}
         />
       );
       break;
     case 'directory':
-      content = <DirectoryView members={members} me={me} loading={loading} onMessage={openDM} />;
+      content = (
+        <DirectoryView members={members} me={me} loading={loading} onMessage={openDM} onRequireAuth={onRequireAuth} />
+      );
       break;
     case 'ads':
       content = (
-        <AdsPanel ads={ads} variant="page" meId={me?.id} onMessage={openDM} onAdvertise={() => openComposer('ad')} />
+        <AdsPanel
+          ads={ads}
+          variant="page"
+          meId={me?.id}
+          onMessage={openDM}
+          onAdvertise={() => openComposer('ad')}
+          onRequireAuth={onRequireAuth}
+        />
       );
       break;
     default:
@@ -263,41 +472,84 @@ export default function App() {
           onCompose={() => openComposer('post')}
           onLike={toggleLike}
           onComment={addComment}
+          onDelete={deletePost}
           onMessage={openDM}
+          onRequireAuth={onRequireAuth}
         />
       );
   }
 
+  const accountProps = {
+    me,
+    checkingSession: !sessionChecked,
+    onLogin: () => requireAuth(),
+    onProfile: () => setProfileOpen(true),
+    onPreferences: () => setPrefsOpen(true),
+    onLogout: () => void logout(),
+  };
+
   return (
     <>
-      <a href="#contenido" className="skip-link">
+      <a href="#contenido" className="skip-link" onClick={skipToContent}>
         Saltar al contenido
       </a>
-      <MobileTopbar me={me} onCompose={() => openComposer()} />
+      <MobileTopbar {...accountProps} onCompose={() => openComposer()} />
       <div className={`app-shell${showRail ? '' : ' no-rail'}`}>
-        <Sidebar
-          view={view}
-          onNavigate={navigate}
-          onCompose={() => openComposer()}
-          me={me}
-          members={members}
-          onChangeMe={changeMe}
-        />
-        <main id="contenido" ref={mainRef} tabIndex={-1} className={`app-main${isChat ? ' is-chat' : ''}`} style={{ outline: 'none' }}>
-          {loadError && (
-            <div className="error-banner" role="alert">
-              <WifiOff size={18} aria-hidden="true" />
-              <span style={{ flex: 1 }}>{loadError}</span>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => void loadAll()}>
-                <RefreshCw size={15} aria-hidden="true" />
-                Reintentar
-              </button>
-            </div>
-          )}
-          {content}
-        </main>
+        <Sidebar view={view} onNavigate={navigate} onCompose={() => openComposer()} {...accountProps} />
+        <div className={`app-center${isChat ? ' is-chat' : ''}`}>
+          <div className="app-searchbar">
+            <SearchBox onSelect={handleSearch} />
+          </div>
+          <main
+            id="contenido"
+            ref={mainRef}
+            tabIndex={-1}
+            className={`app-main${isChat ? ' is-chat' : ''}`}
+            aria-label={VIEW_TITLE[view]}
+          >
+            {loadError && (
+              <div className="error-banner" role="alert">
+                <WifiOff size={18} aria-hidden="true" />
+                <span style={{ flex: 1 }}>{loadError}</span>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => void reload()}>
+                  <RefreshCw size={15} aria-hidden="true" />
+                  Reintentar
+                </button>
+              </div>
+            )}
+            {sessionChecked && !me && view === 'feed' && (
+              <section className="welcome-banner" aria-label="Bienvenida">
+                <div>
+                  <p className="welcome-title">Bienvenido a la comunidad del sector eléctrico de la FET</p>
+                  <p className="welcome-text">
+                    Puedes leer noticias, foros, vacantes y cursos sin cuenta. Para publicar, comentar, escribir o
+                    postularte, ingresa o crea tu cuenta gratis.
+                  </p>
+                </div>
+                <div className="row wrap">
+                  <button type="button" className="btn btn-primary" onClick={() => requireAuth()}>
+                    <LogIn size={18} aria-hidden="true" />
+                    Ingresar
+                  </button>
+                  <button type="button" className="btn btn-ghost" onClick={() => requireAuth(undefined, 'register')}>
+                    <UserPlus size={18} aria-hidden="true" />
+                    Crear cuenta
+                  </button>
+                </div>
+              </section>
+            )}
+            {content}
+          </main>
+        </div>
         {showRail && (
-          <AdsPanel ads={ads} variant="rail" meId={me?.id} onMessage={openDM} onAdvertise={() => openComposer('ad')} />
+          <AdsPanel
+            ads={ads}
+            variant="rail"
+            meId={me?.id}
+            onMessage={openDM}
+            onAdvertise={() => openComposer('ad')}
+            onRequireAuth={onRequireAuth}
+          />
         )}
       </div>
       <MobileNav view={view} onNavigate={navigate} />
@@ -308,9 +560,30 @@ export default function App() {
         me={me}
         onClose={closeComposer}
         onPublished={handlePublished}
+        onRequireAuth={onRequireAuth}
       />
 
-      <div aria-live="polite" className="sr-only">
+      <AuthDialog
+        open={auth.open}
+        initialTab={auth.tab}
+        reason={auth.reason}
+        onClose={closeAuth}
+        onAuthenticated={handleAuthenticated}
+      />
+      <ProfileDialog
+        open={profileOpen}
+        me={me}
+        onClose={() => setProfileOpen(false)}
+        onSaved={handleProfileSaved}
+        onAuthLost={() => {
+          setProfileOpen(false);
+          sessionLost();
+        }}
+      />
+      <PreferencesDialog open={prefsOpen} prefs={prefs} onChange={updatePrefs} onClose={() => setPrefsOpen(false)} />
+
+      <div ref={announcerRef} aria-live="polite" aria-atomic="true" className="sr-only" />
+      <div aria-live="polite" aria-atomic="true" className="sr-only">
         {toast ?? ''}
       </div>
       {toast && (

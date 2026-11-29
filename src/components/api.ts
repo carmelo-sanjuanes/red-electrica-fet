@@ -1,34 +1,70 @@
 // Utilidades compartidas de la interfaz: acceso a la API, formatos y etiquetas.
 import type { AdKind, CourseCategory, JobKind, Member, MemberRole, PostCategory } from '../types/community';
 
-export class ApiRequestError extends Error {}
+/** Error de la API con el código HTTP y, en validaciones, los mensajes por campo. */
+export class ApiRequestError extends Error {
+  /** Código HTTP; 0 si no hubo respuesta (sin conexión). */
+  readonly status: number;
+  /** Errores de validación por campo (`{ email: 'Escribe un correo válido' }`). */
+  readonly fields?: Record<string, string>;
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  constructor(message: string, status = 0, fields?: Record<string, string>) {
+    super(message);
+    this.name = 'ApiRequestError';
+    this.status = status;
+    if (fields) this.fields = fields;
+  }
+}
+
+/** true si el error es 401: no hay sesión (o expiró). */
+export function isAuthError(err: unknown): err is ApiRequestError {
+  return err instanceof ApiRequestError && err.status === 401;
+}
+
+const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+export interface RequestOptions {
+  signal?: AbortSignal;
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const method = (init.method ?? 'GET').toUpperCase();
+  // El servidor exige Content-Type: application/json en toda escritura (también sin cuerpo): si falta → 415.
+  const body = init.body ?? (WRITE_METHODS.has(method) ? '{}' : undefined);
   let res: Response;
   try {
     res = await fetch(path, {
       ...init,
-      headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+      method,
+      body,
+      credentials: 'same-origin',
+      headers: { ...(init.headers ?? {}), 'Content-Type': 'application/json', Accept: 'application/json' },
     });
-  } catch {
-    throw new ApiRequestError('No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.');
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') throw err;
+    throw new ApiRequestError('No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.', 0);
   }
   if (!res.ok) {
     let message = 'Algo no salió bien. Inténtalo de nuevo en un momento.';
+    let fields: Record<string, string> | undefined;
     try {
-      const data = (await res.json()) as { error?: string };
+      const data = (await res.json()) as { error?: string; fields?: Record<string, string> };
       if (data?.error) message = data.error;
+      if (data?.fields && typeof data.fields === 'object') fields = data.fields;
     } catch {
-      /* respuesta sin cuerpo JSON */
+      if (res.status === 429) message = 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.';
     }
-    throw new ApiRequestError(message);
+    throw new ApiRequestError(message, res.status, fields);
   }
+  if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }
 
 export const api = {
-  get: <T>(path: string) => request<T>(path),
-  post: <T>(path: string, body: unknown) => request<T>(path, { method: 'POST', body: JSON.stringify(body) }),
+  get: <T>(path: string, options: RequestOptions = {}) => request<T>(path, { signal: options.signal }),
+  post: <T>(path: string, body: unknown = {}) => request<T>(path, { method: 'POST', body: JSON.stringify(body) }),
+  patch: <T>(path: string, body: unknown = {}) => request<T>(path, { method: 'PATCH', body: JSON.stringify(body) }),
+  del: <T>(path: string) => request<T>(path, { method: 'DELETE' }),
 };
 
 export function errorText(err: unknown): string {

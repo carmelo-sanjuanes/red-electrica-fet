@@ -1,0 +1,437 @@
+import { useEffect, useId, useMemo, useState } from 'react';
+import type { FormEvent } from 'react';
+import { ArrowLeft, BadgeCheck, MessageSquareText, RefreshCw, Tag } from 'lucide-react';
+import type {
+  CreateReplyPayload,
+  ForumReply,
+  ForumThreadDetail,
+  Member,
+  VotePayload,
+  VoteResponse,
+  VoteValue,
+} from '../../types/community';
+import { ROLE_LABEL, api, errorText, isAuthError, longDate, memberMap, timeAgo } from '../api';
+import Avatar from '../Avatar';
+import DictationButton from '../voice/DictationButton';
+import ReadAloudButton from '../voice/ReadAloudButton';
+import { appendDictation } from '../../lib/voice/glossary';
+import ReportButton from './ReportButton';
+import ValidatedSeal from './ValidatedSeal';
+import VoteButtons from './VoteButtons';
+import {
+  FORUM_CATEGORY_BADGE,
+  apiFieldErrors,
+  canValidate,
+  categoryLabel,
+  plural,
+  scoreAfterVote,
+} from './forumShared';
+
+interface ThreadDetailProps {
+  threadId: string;
+  me: Member | null;
+  members: Member[];
+  onBack: () => void;
+  onMessage: (memberId: string) => void;
+  onRequireAuth?: () => void;
+  notify: (text: string) => void;
+}
+
+interface Loaded {
+  key: string;
+  data?: ForumThreadDetail;
+  error?: string;
+  notFound?: boolean;
+}
+
+const REPLY_MAX = 5000;
+
+function AuthorName({
+  member,
+  id,
+  me,
+  onMessage,
+}: {
+  member?: Member;
+  id: string;
+  me: Member | null;
+  onMessage: (memberId: string) => void;
+}) {
+  const name = member?.name ?? 'Miembro de la comunidad';
+  if (me?.id === id) return <span className="strong">{name} (tú)</span>;
+  return (
+    <button
+      type="button"
+      className="author-link"
+      onClick={() => onMessage(id)}
+      aria-label={`${name}: enviar mensaje`}
+    >
+      {name}
+    </button>
+  );
+}
+
+export default function ThreadDetail({ threadId, me, members, onBack, onMessage, onRequireAuth, notify }: ThreadDetailProps) {
+  const [reload, setReload] = useState(0);
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [busyVote, setBusyVote] = useState<string | null>(null);
+  const [busyValidate, setBusyValidate] = useState<string | null>(null);
+  const [reply, setReply] = useState('');
+  const [replyError, setReplyError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const byId = useMemo(() => memberMap(members), [members]);
+  const formId = useId();
+
+  const key = `${threadId}|${me?.id ?? ''}|${reload}`;
+
+  useEffect(() => {
+    const ctrl = new AbortController();
+    api.get<ForumThreadDetail>(`/api/forum/threads/${encodeURIComponent(threadId)}`, { signal: ctrl.signal }).then(
+      (data) => setLoaded({ key, data }),
+      (err: unknown) => {
+        if (ctrl.signal.aborted) return;
+        const status = (err as { status?: number }).status;
+        setLoaded({ key, error: errorText(err), notFound: status === 404 });
+      },
+    );
+    return () => ctrl.abort();
+  }, [key, threadId]);
+
+  const current = loaded?.key === key ? loaded : null;
+  const data = current?.data;
+
+  function setData(next: ForumThreadDetail) {
+    setLoaded({ key, data: next });
+  }
+
+  function handleError(err: unknown) {
+    if (isAuthError(err)) {
+      onRequireAuth?.();
+      return;
+    }
+    notify(errorText(err));
+  }
+
+  async function vote(targetType: 'thread' | 'reply', targetId: string, value: VoteValue) {
+    if (!me) {
+      onRequireAuth?.();
+      return;
+    }
+    if (!data) return;
+    const before = data;
+    // Actualización inmediata; el servidor confirma el puntaje.
+    const apply = (score: number, myVote: VoteValue | null): ForumThreadDetail =>
+      targetType === 'thread'
+        ? { ...before, thread: { ...before.thread, score, myVote } }
+        : { ...before, replies: before.replies.map((r) => (r.id === targetId ? { ...r, score, myVote } : r)) };
+    const target = targetType === 'thread' ? before.thread : before.replies.find((r) => r.id === targetId);
+    if (!target) return;
+    setData(apply(scoreAfterVote(target.score, target.myVote, value), value));
+    setBusyVote(targetId);
+    try {
+      const payload: VotePayload = { targetType, targetId, value };
+      const res = await api.post<VoteResponse>('/api/forum/vote', payload);
+      setData(apply(res.score, res.myVote));
+    } catch (err) {
+      setData(before);
+      handleError(err);
+    } finally {
+      setBusyVote(null);
+    }
+  }
+
+  async function toggleValidate(r: ForumReply) {
+    if (!me) {
+      onRequireAuth?.();
+      return;
+    }
+    setBusyValidate(r.id);
+    try {
+      const next = await api.post<ForumThreadDetail>(`/api/forum/replies/${encodeURIComponent(r.id)}/validate`, {});
+      setData(next);
+      const nowValid = next.replies.find((x) => x.id === r.id)?.validated;
+      notify(nowValid ? 'Marcaste la respuesta como Respuesta Técnica Validada.' : 'Quitaste la marca de Respuesta Técnica Validada.');
+    } catch (err) {
+      handleError(err);
+    } finally {
+      setBusyValidate(null);
+    }
+  }
+
+  async function submitReply(e: FormEvent) {
+    e.preventDefault();
+    if (!me) {
+      onRequireAuth?.();
+      return;
+    }
+    const body = reply.trim();
+    if (!body) {
+      setReplyError('Escribe o dicta tu respuesta antes de publicarla.');
+      return;
+    }
+    setSending(true);
+    setReplyError(null);
+    try {
+      const payload: CreateReplyPayload = { body };
+      const next = await api.post<ForumThreadDetail>(`/api/forum/threads/${encodeURIComponent(threadId)}/replies`, payload);
+      setData(next);
+      setReply('');
+      notify('Tu respuesta quedó publicada.');
+    } catch (err) {
+      if (isAuthError(err)) onRequireAuth?.();
+      setReplyError(apiFieldErrors(err).body ?? errorText(err));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  const back = (
+    <button type="button" className="btn btn-text" style={{ paddingLeft: 0 }} onClick={onBack}>
+      <ArrowLeft size={18} aria-hidden="true" />
+      Volver a los foros
+    </button>
+  );
+
+  if (!current) {
+    return (
+      <section className="view" aria-busy="true" aria-label="Cargando pregunta">
+        {back}
+        <p className="sr-only" role="status">
+          Cargando pregunta…
+        </p>
+        <div className="skeleton" style={{ height: 220 }} />
+        <div className="skeleton" />
+      </section>
+    );
+  }
+
+  if (!data) {
+    return (
+      <section className="view" aria-labelledby="thread-error">
+        {back}
+        <div className="empty">
+          <MessageSquareText size={36} aria-hidden="true" />
+          <h1 id="thread-error" style={{ fontSize: 20 }}>
+            {current.notFound ? 'Esta pregunta no existe o fue eliminada' : 'No pudimos cargar la pregunta'}
+          </h1>
+          {!current.notFound && <p role="alert">{current.error}</p>}
+          {!current.notFound && (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setReload((n) => n + 1)}>
+              <RefreshCw size={15} aria-hidden="true" />
+              Reintentar
+            </button>
+          )}
+        </div>
+      </section>
+    );
+  }
+
+  const { thread, replies } = data;
+  const author = byId.get(thread.authorId);
+  const validated = replies.find((r) => r.validated);
+  const iCanValidate = canValidate(me);
+  const listenText = [
+    thread.title,
+    thread.body,
+    validated ? `Respuesta técnica validada: ${validated.body}` : '',
+    plural(replies.length, 'respuesta', 'respuestas'),
+  ]
+    .filter(Boolean)
+    .join('. ');
+
+  return (
+    <section className="view" aria-labelledby="thread-title">
+      {back}
+
+      <article className="card" aria-labelledby="thread-title">
+        <div className="thread-layout">
+          <VoteButtons
+            score={thread.score}
+            myVote={thread.myVote}
+            subject="la pregunta"
+            own={me?.id === thread.authorId}
+            busy={busyVote === thread.id}
+            onVote={(v) => void vote('thread', thread.id, v)}
+          />
+          <div style={{ minWidth: 0 }}>
+            <div className="row wrap" style={{ gap: 8 }}>
+              <span className={`badge ${FORUM_CATEGORY_BADGE[thread.category] ?? ''}`}>{categoryLabel(thread.category)}</span>
+              {thread.hasValidated && <ValidatedSeal short />}
+            </div>
+            <h1 id="thread-title" className="view-title" style={{ fontSize: 26, margin: '10px 0 8px' }}>
+              {thread.title}
+            </h1>
+            <div className="row" style={{ marginBottom: 14 }}>
+              <Avatar member={author} name={author?.name} size="sm" />
+              <div className="small" style={{ minWidth: 0 }}>
+                <AuthorName member={author} id={thread.authorId} me={me} onMessage={onMessage} />
+                <div className="tiny muted">
+                  {author ? `${ROLE_LABEL[author.role]} · ` : ''}
+                  <time dateTime={thread.createdAt}>{timeAgo(thread.createdAt)}</time>
+                </div>
+              </div>
+            </div>
+            <p className="thread-body">{thread.body}</p>
+            {thread.tags.length > 0 && (
+              <div className="post-tags">
+                {thread.tags.map((t) => (
+                  <span key={t} className="tag">
+                    <Tag size={12} aria-hidden="true" /> {t}
+                  </span>
+                ))}
+              </div>
+            )}
+            <div className="post-actions">
+              <ReadAloudButton text={listenText} label="la pregunta y su respuesta validada" />
+              <ReportButton
+                targetType="thread"
+                targetId={thread.id}
+                subject="esta pregunta"
+                me={me}
+                onRequireAuth={onRequireAuth}
+                notify={notify}
+              />
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <p className="legal-note" style={{ margin: '16px 0' }}>
+        Las respuestas son orientación entre colegas: no sustituyen un concepto técnico, un diseño ni una inspección
+        certificada.
+      </p>
+
+      <h2 style={{ fontSize: 20, margin: '8px 0 12px' }}>{plural(replies.length, 'respuesta', 'respuestas')}</h2>
+
+      <div className="stack">
+        {replies.length === 0 && (
+          <div className="empty">
+            <MessageSquareText size={32} aria-hidden="true" />
+            <p>Aún no hay respuestas. Si conoces el tema, comparte tu experiencia.</p>
+          </div>
+        )}
+        {replies.map((r) => {
+          const ra = byId.get(r.authorId);
+          const validator = r.validatedBy ? byId.get(r.validatedBy) : undefined;
+          const own = me?.id === r.authorId;
+          return (
+            <article
+              key={r.id}
+              className={`card reply-card${r.validated ? ' is-validated' : ''}`}
+              aria-labelledby={`reply-${r.id}-by`}
+            >
+              {r.validated && (
+                <div className="validated-note">
+                  <ValidatedSeal />
+                  <span>
+                    Validada por {validator?.name ?? 'un docente'}
+                    {r.validatedAt && (
+                      <>
+                        {' '}
+                        el <time dateTime={r.validatedAt}>{longDate(r.validatedAt)}</time>
+                      </>
+                    )}
+                  </span>
+                </div>
+              )}
+              <div className="thread-layout">
+                <VoteButtons
+                  score={r.score}
+                  myVote={r.myVote}
+                  subject={`la respuesta de ${ra?.name ?? 'un miembro'}`}
+                  own={own}
+                  busy={busyVote === r.id}
+                  onVote={(v) => void vote('reply', r.id, v)}
+                />
+                <div style={{ minWidth: 0 }}>
+                  <div className="row" style={{ marginBottom: 10 }}>
+                    <Avatar member={ra} name={ra?.name} size="sm" />
+                    <div className="small" style={{ minWidth: 0 }}>
+                      <h3 id={`reply-${r.id}-by`} style={{ fontSize: 'inherit', fontFamily: 'inherit', fontWeight: 'inherit' }}>
+                        <span className="sr-only">Respuesta de </span>
+                        <AuthorName member={ra} id={r.authorId} me={me} onMessage={onMessage} />
+                      </h3>
+                      <div className="tiny muted">
+                        {ra ? `${ROLE_LABEL[ra.role]} · ` : ''}
+                        <time dateTime={r.createdAt}>{timeAgo(r.createdAt)}</time>
+                      </div>
+                    </div>
+                  </div>
+                  <p className="thread-body">{r.body}</p>
+                  <div className="post-actions">
+                    <ReadAloudButton text={r.body} label={`la respuesta de ${ra?.name ?? 'un miembro'}`} />
+                    {iCanValidate && !own && (
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${r.validated ? 'btn-ghost' : 'btn-soft'}`}
+                        aria-pressed={r.validated}
+                        disabled={busyValidate === r.id}
+                        onClick={() => void toggleValidate(r)}
+                      >
+                        <BadgeCheck size={16} aria-hidden="true" />
+                        {r.validated ? 'Quitar validación' : 'Marcar como Respuesta Técnica Validada'}
+                      </button>
+                    )}
+                    <ReportButton
+                      targetType="reply"
+                      targetId={r.id}
+                      subject="esta respuesta"
+                      me={me}
+                      onRequireAuth={onRequireAuth}
+                      notify={notify}
+                    />
+                  </div>
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      <form className="card stack" style={{ marginTop: 20, gap: 12 }} onSubmit={submitReply} noValidate>
+        <h2 style={{ fontSize: 18 }}>{me ? <label htmlFor={`${formId}-reply`}>Tu respuesta</label> : 'Tu respuesta'}</h2>
+        {me ? (
+          <>
+            <div className="field-with-voice">
+              <textarea
+                id={`${formId}-reply`}
+                className="textarea"
+                rows={5}
+                maxLength={REPLY_MAX}
+                value={reply}
+                onChange={(e) => setReply(e.target.value)}
+                aria-invalid={replyError ? true : undefined}
+                aria-describedby={replyError ? `${formId}-err` : `${formId}-hint`}
+                placeholder="Comparte tu experiencia y, si aplica, la norma y el numeral."
+              />
+              <DictationButton fieldLabel="la respuesta" onText={(t) => setReply((v) => appendDictation(v, t, REPLY_MAX))} />
+            </div>
+            {replyError ? (
+              <span id={`${formId}-err`} className="field-error" role="alert">
+                {replyError}
+              </span>
+            ) : (
+              <span id={`${formId}-hint`} className="field-hint">
+                Puedes escribir o dictar. Revisa el texto antes de publicar.
+              </span>
+            )}
+            <div className="form-actions">
+              <button type="submit" className="btn btn-primary" disabled={sending}>
+                {sending ? 'Publicando…' : 'Publicar respuesta'}
+              </button>
+            </div>
+          </>
+        ) : (
+          <div className="row wrap" style={{ gap: 12 }}>
+            <p className="small soft">
+              Ingresa para responder y votar.
+            </p>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => onRequireAuth?.()}>
+              Ingresar
+            </button>
+          </div>
+        )}
+      </form>
+    </section>
+  );
+}

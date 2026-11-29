@@ -8,7 +8,6 @@ import { Router } from './shims/express.js';
 import { DemoBuffer } from './shims/buffer.js';
 import { createSessionStore, sessionMiddleware, SESSION_COOKIE } from '../server/auth.js';
 import { migrate } from '../server/db.js';
-import { seedIfEmpty } from '../server/seed.js';
 import { HttpError } from '../server/util.js';
 import { authRoutes } from '../server/routes/auth.js';
 import { memberRoutes, postRoutes } from '../server/routes/community.js';
@@ -17,7 +16,7 @@ import { adRoutes, courseRoutes, jobRoutes } from '../server/routes/marketplace.
 import { forumRoutes } from '../server/routes/forum.js';
 import { reportRoutes, searchRoutes } from '../server/routes/moderation.js';
 
-const DB_KEY = 'rfet-demo-db-v1';
+const DB_KEY = 'rfet-demo-db-v2';
 const COOKIE_KEY = 'rfet-demo-sid';
 
 const storage = {
@@ -44,6 +43,24 @@ function scheduleSave(db) {
   saveTimer = setTimeout(() => storage.set(DB_KEY, DemoBuffer.from(db.serialize()).toString('base64')), 400);
 }
 
+/**
+ * La versión publicada arranca sin datos de ejemplo: ni miembros, ni publicaciones, ni empleos,
+ * cursos, anuncios o hilos inventados. Solo se crean los canales temáticos del chat (son parte
+ * de la estructura de la comunidad, no contenido). Cada visitante crea su propia cuenta.
+ */
+const CHANNELS = [
+  ['general-fet', 'Anuncios y conversación general de la comunidad FET.', 'hash'],
+  ['retie-y-diseno', 'Dudas de RETIE, NTC 2050, diseño y legalización de instalaciones.', 'zap'],
+  ['semilleros-e-investigacion', 'Proyectos de semilleros, opciones de grado y publicaciones.', 'flask-conical'],
+  ['oportunidades-regionales', 'Empleo, prácticas, contratos y proveedores en el sur del país.', 'briefcase'],
+];
+
+function seedChannels(db) {
+  if (db.prepare('SELECT COUNT(*) FROM channels').pluck().get() > 0) return;
+  const insert = db.prepare('INSERT INTO channels (id, name, description, icon, position) VALUES (?, ?, ?, ?, ?)');
+  db.transaction(() => CHANNELS.forEach(([id, description, icon], i) => insert.run(id, id, description, icon, i)))();
+}
+
 const passThrough = (_req, _res, next) => next();
 
 async function boot() {
@@ -60,7 +77,7 @@ async function boot() {
     db.pragma('foreign_keys = ON');
     migrate(db);
   }
-  seedIfEmpty(db, 'db.json', { demoPasswords: true });
+  seedChannels(db);
   setWriteListener(scheduleSave);
   scheduleSave(db);
 

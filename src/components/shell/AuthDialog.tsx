@@ -7,8 +7,11 @@ import { useModalDialog } from './useModalDialog';
 import { FieldError, TextField, fieldErrorProps } from './FormField';
 import PrivacyNotice from './PrivacyNotice';
 
-/** Nota de cuentas de demostración. Prototipo: poner en false (o borrar el bloque) antes de publicar. */
-export const SHOW_DEMO_ACCOUNTS_NOTE = true;
+/**
+ * Nota de cuentas de demostración: solo en desarrollo local, donde existen los miembros semilla.
+ * La versión publicada (VITE_DEMO=1) arranca vacía y no tiene cuentas de prueba.
+ */
+export const SHOW_DEMO_ACCOUNTS_NOTE = import.meta.env.VITE_DEMO !== '1';
 export const DEMO_PASSWORD = 'FET-demo-2026';
 
 export type AuthTab = 'login' | 'register';

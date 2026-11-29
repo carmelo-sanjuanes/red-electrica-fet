@@ -51,8 +51,9 @@ contraseña demo **`FET-demo-2026`**. Es solo para desarrollo: nunca la uses en 
 El flujo `.github/workflows/pages.yml` publica la app en `https://<usuario>.github.io/red-electrica-fet/` en cada push a
 `main`. Como GitHub Pages solo sirve archivos estáticos, ese build (`VITE_DEMO=1`) incluye la propia API de `server/`
 ejecutándose en el navegador: las mismas rutas y consultas, sobre SQLite compilado a WebAssembly (`sql.js`), con
-sustitutos de los módulos de Node en `demo/shims/`. Cada visitante tiene su propia copia de los datos semilla, guardada
-solo en su navegador: lo que publica no lo ven los demás. Para una comunidad real con datos compartidos hace falta
+sustitutos de los módulos de Node en `demo/shims/`. La versión publicada **arranca vacía**: sin miembros, publicaciones,
+empleos, cursos, anuncios ni hilos de ejemplo, y sin cuentas de prueba (solo existen los canales temáticos del chat).
+Cada visitante crea su propia cuenta y sus datos se guardan solo en su navegador: lo que publica no lo ven los demás. Para una comunidad real con datos compartidos hace falta
 desplegar el servidor Express (o migrar a Supabase, ver la hoja de ruta).
 
 Activación (una sola vez): Settings → Pages → Build and deployment → Source: **GitHub Actions**.

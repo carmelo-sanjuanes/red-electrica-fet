@@ -14,7 +14,8 @@ const base: Member = {
   skills: [],
   color: '#15803D',
   online: true,
-  isModerator: false, isVerified: true,
+  isModerator: false,
+  isVerified: true,
   joinedAt: '2026-01-01T00:00:00.000Z',
 };
 
@@ -47,7 +48,9 @@ describe('ProgressiveComposer', () => {
       vi.fn((_url: string, init?: RequestInit) => {
         bodies.push(JSON.parse(String(init?.body)));
         return Promise.resolve(
-          new Response(JSON.stringify({ error: 'Revisa los datos', fields: { title: 'El título es muy corto' } }), { status: 400 }),
+          new Response(JSON.stringify({ error: 'Revisa los datos', fields: { title: 'El título es muy corto' } }), {
+            status: 400,
+          }),
         );
       }),
     );
@@ -63,7 +66,9 @@ describe('ProgressiveComposer', () => {
 
     expect(await screen.findByText('El título es muy corto')).toBeInTheDocument();
     expect(bodies[0]).not.toHaveProperty('authorId');
-    expect(screen.getByRole('button', { name: /Revisar Titular/ })).toHaveAccessibleDescription('El título es muy corto');
+    expect(screen.getByRole('button', { name: /Revisar Titular/ })).toHaveAccessibleDescription(
+      'El título es muy corto',
+    );
 
     await user.click(screen.getByRole('button', { name: /Revisar Titular/ }));
     const field = screen.getByRole('textbox', { name: '¿Cuál es el titular?' });
@@ -75,7 +80,14 @@ describe('ProgressiveComposer', () => {
     const onRequireAuth = vi.fn();
     const user = userEvent.setup();
     render(
-      <ProgressiveComposer open initialKind="post" me={null} onClose={vi.fn()} onPublished={vi.fn()} onRequireAuth={onRequireAuth} />,
+      <ProgressiveComposer
+        open
+        initialKind="post"
+        me={null}
+        onClose={vi.fn()}
+        onPublished={vi.fn()}
+        onRequireAuth={onRequireAuth}
+      />,
     );
     await user.click(screen.getByRole('button', { name: /Evento/ }));
     await user.type(screen.getByRole('textbox', { name: '¿Cuál es el titular?' }), 'Feria eléctrica');

@@ -107,13 +107,13 @@ npm run build
 NODE_ENV=production PORT=3001 DB_PATH=/var/lib/rfet/rfet.sqlite TRUST_PROXY=1 npm start
 ```
 
-| Variable                | Uso                                                                     | Valor por defecto  |
-| ----------------------- | ----------------------------------------------------------------------- | ------------------ |
-| `PORT`                  | Puerto HTTP de Express                                                  | `3001`             |
-| `DB_PATH`               | Ruta del archivo SQLite (fuera del repositorio, con copias de respaldo) | ver `.env.example` |
-| `NODE_ENV`              | `production` activa los ajustes de seguridad y sirve `dist/`            | `development`      |
-| `TRUST_PROXY`           | Saltos de proxy confiables (p. ej. `1` detrás de Nginx); nunca `true`   | sin definir        |
-| `DEMO_ACCOUNTS`         | `1` habilita la contraseña demo de los miembros semilla en producción   | sin definir        |
+| Variable        | Uso                                                                     | Valor por defecto  |
+| --------------- | ----------------------------------------------------------------------- | ------------------ |
+| `PORT`          | Puerto HTTP de Express                                                  | `3001`             |
+| `DB_PATH`       | Ruta del archivo SQLite (fuera del repositorio, con copias de respaldo) | ver `.env.example` |
+| `NODE_ENV`      | `production` activa los ajustes de seguridad y sirve `dist/`            | `development`      |
+| `TRUST_PROXY`   | Saltos de proxy confiables (p. ej. `1` detrás de Nginx); nunca `true`   | sin definir        |
+| `DEMO_ACCOUNTS` | `1` habilita la contraseña demo de los miembros semilla en producción   | sin definir        |
 
 En producción la cookie de sesión lleva `Secure` y se envía HSTS automáticamente. `npm start` lee `.env` si existe.
 

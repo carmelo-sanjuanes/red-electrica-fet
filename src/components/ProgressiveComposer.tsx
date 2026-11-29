@@ -117,11 +117,30 @@ function jobFlow(kind: 'empleo' | 'oferta' | 'demanda'): Question[] {
   }[kind];
   return [
     { key: 'title', question: copy.title, type: 'text', placeholder: copy.titlePh, label: 'Título' },
-    { key: 'company', question: copy.company, type: 'text', placeholder: 'Nombre de la empresa o tu nombre', label: 'Empresa' },
+    {
+      key: 'company',
+      question: copy.company,
+      type: 'text',
+      placeholder: 'Nombre de la empresa o tu nombre',
+      label: 'Empresa',
+    },
     { key: 'description', question: copy.desc, hint: copy.descHint, type: 'textarea', label: 'Descripción' },
-    { key: 'location', question: '¿En qué ciudad o región?', type: 'text', placeholder: 'Ej.: Neiva, Huila', label: 'Ubicación' },
+    {
+      key: 'location',
+      question: '¿En qué ciudad o región?',
+      type: 'text',
+      placeholder: 'Ej.: Neiva, Huila',
+      label: 'Ubicación',
+    },
     { key: 'modality', question: '¿Cuál es la modalidad?', type: 'choice', options: MODALITY_JOB, label: 'Modalidad' },
-    { key: 'compensation', question: copy.comp, type: 'text', placeholder: copy.compPh, optional: true, label: copy.compLabel },
+    {
+      key: 'compensation',
+      question: copy.comp,
+      type: 'text',
+      placeholder: copy.compPh,
+      optional: true,
+      label: copy.compLabel,
+    },
   ];
 }
 
@@ -140,7 +159,13 @@ const FLOWS: Record<ComposerKind, Question[]> = {
         { value: 'evento', label: 'Evento' },
       ],
     },
-    { key: 'title', question: '¿Cuál es el titular?', type: 'text', placeholder: 'Un título claro y breve', label: 'Titular' },
+    {
+      key: 'title',
+      question: '¿Cuál es el titular?',
+      type: 'text',
+      placeholder: 'Un título claro y breve',
+      label: 'Titular',
+    },
     {
       key: 'body',
       question: 'Cuéntale a la comunidad.',
@@ -162,7 +187,13 @@ const FLOWS: Record<ComposerKind, Question[]> = {
   oferta: jobFlow('oferta'),
   demanda: jobFlow('demanda'),
   course: [
-    { key: 'title', question: '¿Cómo se llama el curso?', type: 'text', placeholder: 'Ej.: Diseño de sistemas fotovoltaicos', label: 'Curso' },
+    {
+      key: 'title',
+      question: '¿Cómo se llama el curso?',
+      type: 'text',
+      placeholder: 'Ej.: Diseño de sistemas fotovoltaicos',
+      label: 'Curso',
+    },
     {
       key: 'category',
       question: '¿En qué área se enmarca?',
@@ -202,7 +233,13 @@ const FLOWS: Record<ComposerKind, Question[]> = {
     },
     { key: 'hours', question: '¿Cuántas horas dura?', type: 'number', placeholder: 'Ej.: 40', label: 'Duración' },
     { key: 'startDate', question: '¿Cuándo inicia?', type: 'date', optional: true, label: 'Inicio' },
-    { key: 'price', question: '¿Cuál es el valor?', type: 'text', placeholder: 'Ej.: $350.000 COP o Gratuito', label: 'Valor' },
+    {
+      key: 'price',
+      question: '¿Cuál es el valor?',
+      type: 'text',
+      placeholder: 'Ej.: $350.000 COP o Gratuito',
+      label: 'Valor',
+    },
     { key: 'capacity', question: '¿Cuántos cupos hay?', type: 'number', placeholder: 'Ej.: 30', label: 'Cupos' },
     {
       key: 'certification',
@@ -214,7 +251,13 @@ const FLOWS: Record<ComposerKind, Question[]> = {
     },
   ],
   ad: [
-    { key: 'sponsor', question: '¿Qué empresa o marca anuncia?', type: 'text', placeholder: 'Nombre de la empresa', label: 'Anunciante' },
+    {
+      key: 'sponsor',
+      question: '¿Qué empresa o marca anuncia?',
+      type: 'text',
+      placeholder: 'Nombre de la empresa',
+      label: 'Anunciante',
+    },
     {
       key: 'kind',
       question: '¿Qué vas a dar a conocer?',
@@ -226,10 +269,30 @@ const FLOWS: Record<ComposerKind, Question[]> = {
         { value: 'evento', label: 'Un evento' },
       ],
     },
-    { key: 'title', question: '¿Cuál es el mensaje principal?', type: 'text', placeholder: 'Una frase clara y sobria', label: 'Mensaje' },
+    {
+      key: 'title',
+      question: '¿Cuál es el mensaje principal?',
+      type: 'text',
+      placeholder: 'Una frase clara y sobria',
+      label: 'Mensaje',
+    },
     { key: 'body', question: 'Amplía en pocas líneas.', type: 'textarea', label: 'Detalle' },
-    { key: 'cta', question: '¿Qué acción invitas a tomar?', type: 'text', placeholder: 'Ej.: Pedir cotización', optional: true, label: 'Invitación' },
-    { key: 'url', question: '¿A qué enlace deben ir?', type: 'url', placeholder: 'https://', optional: true, label: 'Enlace' },
+    {
+      key: 'cta',
+      question: '¿Qué acción invitas a tomar?',
+      type: 'text',
+      placeholder: 'Ej.: Pedir cotización',
+      optional: true,
+      label: 'Invitación',
+    },
+    {
+      key: 'url',
+      question: '¿A qué enlace deben ir?',
+      type: 'url',
+      placeholder: 'https://',
+      optional: true,
+      label: 'Enlace',
+    },
   ],
 };
 
@@ -426,7 +489,9 @@ function QuestionStage({ kind, question, initialValue, selected, serverError, on
               type="button"
               className="choice"
               aria-pressed={selected === o.value}
-              style={selected === o.value ? { borderColor: 'var(--blue)', background: 'var(--blue-softer)' } : undefined}
+              style={
+                selected === o.value ? { borderColor: 'var(--blue)', background: 'var(--blue-softer)' } : undefined
+              }
               onClick={() => onAnswer(o.value)}
             >
               <span>
@@ -461,7 +526,15 @@ function QuestionStage({ kind, question, initialValue, selected, serverError, on
               <input
                 {...fieldProps}
                 className="input"
-                type={question.type === 'number' ? 'number' : question.type === 'date' ? 'date' : question.type === 'url' ? 'url' : 'text'}
+                type={
+                  question.type === 'number'
+                    ? 'number'
+                    : question.type === 'date'
+                      ? 'date'
+                      : question.type === 'url'
+                        ? 'url'
+                        : 'text'
+                }
                 inputMode={question.type === 'number' ? 'numeric' : undefined}
                 min={question.type === 'number' ? 1 : undefined}
                 placeholder={question.placeholder}
@@ -505,7 +578,13 @@ function QuestionStage({ kind, question, initialValue, selected, serverError, on
 
 // ---- Diálogo ----
 
-function ComposerDialog({ initialKind, me, onClose, onPublished, onRequireAuth }: Omit<ProgressiveComposerProps, 'open'>) {
+function ComposerDialog({
+  initialKind,
+  me,
+  onClose,
+  onPublished,
+  onRequireAuth,
+}: Omit<ProgressiveComposerProps, 'open'>) {
   const startDenied = !!initialKind && !canCompose(initialKind, me);
   const [kind, setKind] = useState<ComposerKind | null>(initialKind ?? null);
   const [phase, setPhase] = useState<Phase | 'denied'>(startDenied ? 'denied' : initialKind ? 'ask' : 'choose');
@@ -618,13 +697,31 @@ function ComposerDialog({ initialKind, me, onClose, onPublished, onRequireAuth }
 
   return (
     <div className="overlay" ref={overlayRef}>
-      <div className="composer" role="dialog" aria-modal="true" aria-labelledby="composer-q" ref={dialogRef} tabIndex={-1}>
+      <div
+        className="composer"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="composer-q"
+        ref={dialogRef}
+        tabIndex={-1}
+      >
         {canGoBack && (
-          <button type="button" className="icon-btn plain composer-back" onClick={goBack} aria-label="Volver a la pregunta anterior">
+          <button
+            type="button"
+            className="icon-btn plain composer-back"
+            onClick={goBack}
+            aria-label="Volver a la pregunta anterior"
+          >
             <ArrowLeft size={20} aria-hidden="true" />
           </button>
         )}
-        <button type="button" className="icon-btn plain composer-close" onClick={onClose} aria-label="Cerrar" disabled={sending}>
+        <button
+          type="button"
+          className="icon-btn plain composer-close"
+          onClick={onClose}
+          aria-label="Cerrar"
+          disabled={sending}
+        >
           <X size={20} aria-hidden="true" />
         </button>
 

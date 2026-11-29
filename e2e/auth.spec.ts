@@ -12,8 +12,7 @@ const DEMO_NAME = /Carmelo Ruiz/;
 const loginButton = (page: Page) =>
   page.getByRole('button', { name: 'Ingresar', exact: true }).filter({ visible: true }).first();
 
-const accountButton = (page: Page) =>
-  page.getByRole('button', { name: DEMO_NAME }).filter({ visible: true }).first();
+const accountButton = (page: Page) => page.getByRole('button', { name: DEMO_NAME }).filter({ visible: true }).first();
 
 async function login(page: Page) {
   await loginButton(page).click();
@@ -48,7 +47,10 @@ test.describe('Visitante', () => {
   });
 
   test('"Me gusta" sin sesión abre el diálogo de ingreso, Escape lo cierra y devuelve el foco', async ({ page }) => {
-    const like = page.getByRole('main').getByRole('button', { name: /me gusta/i }).first();
+    const like = page
+      .getByRole('main')
+      .getByRole('button', { name: /me gusta/i })
+      .first();
     await like.click();
     const dialog = page.getByRole('dialog', { name: /ingresar/i });
     await expect(dialog).toBeVisible();
@@ -117,7 +119,7 @@ test('ingresar, ver el nombre, tema Campo, foros con Atrás y cerrar sesión', a
     await page.goBack();
     await expect(page).toHaveURL(/#\/inicio$/);
     await expect(page).toHaveTitle('Noticias y actualizaciones · Red Eléctrica FET');
-    await expect(nav.getByRole('link', { name: /^Noticias/ })).toHaveAttribute('aria-current', 'page');
+    await expect(nav.getByRole('link', { name: /^(Noticias|Inicio)/ })).toHaveAttribute('aria-current', 'page');
 
     await page.goForward();
     await expect(page).toHaveURL(/#\/foros$/);
@@ -168,7 +170,10 @@ test.describe('Temas sin violaciones axe', () => {
     test(`inicio con tema ${theme}`, async ({ page }) => {
       await page.addInitScript((t) => {
         try {
-          localStorage.setItem('red-electrica-fet:prefs', JSON.stringify({ theme: t, textScale: '100', motion: 'reduce' }));
+          localStorage.setItem(
+            'red-electrica-fet:prefs',
+            JSON.stringify({ theme: t, textScale: '100', motion: 'reduce' }),
+          );
         } catch {
           /* sin almacenamiento */
         }

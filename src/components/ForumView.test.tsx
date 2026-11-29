@@ -81,7 +81,9 @@ const plainReply: ForumReply = {
 const detail: ForumThreadDetail = { thread, replies: [validatedReply, plainReply] };
 
 function jsonResponse(data: unknown, status = 200) {
-  return Promise.resolve(new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } }));
+  return Promise.resolve(
+    new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } }),
+  );
 }
 
 let fetchMock: ReturnType<typeof vi.fn>;
@@ -89,7 +91,8 @@ let fetchMock: ReturnType<typeof vi.fn>;
 beforeEach(() => {
   fetchMock = vi.fn((input: RequestInfo | URL) => {
     const url = String(input);
-    if (url.startsWith('/api/forum/categories')) return jsonResponse(['retie', 'retilap', 'creg', 'puesta-a-tierra', 'protecciones', 'fotovoltaica', 'general']);
+    if (url.startsWith('/api/forum/categories'))
+      return jsonResponse(['retie', 'retilap', 'creg', 'puesta-a-tierra', 'protecciones', 'fotovoltaica', 'general']);
     if (url.startsWith('/api/forum/threads/thread-001')) return jsonResponse(detail);
     if (url.startsWith('/api/forum/threads/')) return jsonResponse({ error: 'Hilo no encontrado' }, 404);
     if (url.startsWith('/api/forum/threads')) return jsonResponse([thread, other]);
@@ -174,27 +177,51 @@ describe('ForumView — detalle de hilo', () => {
 
   it('el botón de validar solo aparece para docentes o moderadores', async () => {
     const { unmount } = render(
-      <ForumView me={carmelo} members={members} threadId="thread-001" onOpenThread={vi.fn()} onMessage={vi.fn()} notify={vi.fn()} />,
+      <ForumView
+        me={carmelo}
+        members={members}
+        threadId="thread-001"
+        onOpenThread={vi.fn()}
+        onMessage={vi.fn()}
+        notify={vi.fn()}
+      />,
     );
     await screen.findByRole('heading', { level: 1, name: thread.title });
     expect(screen.queryByRole('button', { name: /Marcar como Respuesta Técnica Validada/ })).toBeNull();
     unmount();
 
     render(
-      <ForumView me={carlos} members={members} threadId="thread-001" onOpenThread={vi.fn()} onMessage={vi.fn()} notify={vi.fn()} />,
+      <ForumView
+        me={carlos}
+        members={members}
+        threadId="thread-001"
+        onOpenThread={vi.fn()}
+        onMessage={vi.fn()}
+        notify={vi.fn()}
+      />,
     );
     await screen.findByRole('heading', { level: 1, name: thread.title });
     expect(screen.getByRole('button', { name: 'Marcar como Respuesta Técnica Validada' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Quitar validación' })).toHaveAttribute('aria-pressed', 'true');
+    // Un solo patrón: el nombre cambia y no se usa aria-pressed (evita «Quitar validación, presionado»).
+    expect(screen.getByRole('button', { name: 'Quitar validación' })).not.toHaveAttribute('aria-pressed');
   });
 
   it('el docente ve "Marcar como Respuesta Técnica Validada"; volver llama onOpenThread(null)', async () => {
     const onOpenThread = vi.fn();
     render(
-      <ForumView me={lucia} members={members} threadId="thread-001" onOpenThread={onOpenThread} onMessage={vi.fn()} notify={vi.fn()} />,
+      <ForumView
+        me={lucia}
+        members={members}
+        threadId="thread-001"
+        onOpenThread={onOpenThread}
+        onMessage={vi.fn()}
+        notify={vi.fn()}
+      />,
     );
     await screen.findByRole('heading', { level: 1, name: thread.title });
-    expect(screen.getAllByRole('button', { name: /Marcar como Respuesta Técnica Validada|Quitar validación/ }).length).toBe(2);
+    expect(
+      screen.getAllByRole('button', { name: /Marcar como Respuesta Técnica Validada|Quitar validación/ }).length,
+    ).toBe(2);
     await userEvent.click(screen.getByRole('button', { name: 'Volver a los foros' }));
     expect(onOpenThread).toHaveBeenCalledWith(null);
   });

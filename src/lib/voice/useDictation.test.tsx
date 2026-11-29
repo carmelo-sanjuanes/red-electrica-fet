@@ -69,4 +69,3 @@ describe('useDictation', () => {
     expect(result.current.supported).toBe(false);
   });
 });
-

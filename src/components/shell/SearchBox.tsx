@@ -42,7 +42,12 @@ export function groupResults(r: SearchResults): Group[] {
     {
       id: 'posts',
       label: 'Publicaciones',
-      options: r.posts.map((p) => ({ key: `post-${p.id}`, hit: { type: 'post', id: p.id }, title: p.title, sub: 'Noticias' })),
+      options: r.posts.map((p) => ({
+        key: `post-${p.id}`,
+        hit: { type: 'post', id: p.id },
+        title: p.title,
+        sub: 'Noticias',
+      })),
     },
     {
       id: 'jobs',
@@ -117,6 +122,12 @@ export default function SearchBox({ onSelect }: SearchBoxProps) {
   const trimmed = query.trim();
   const showPopup = open && trimmed.length >= SEARCH_MIN_CHARS && (status === 'done' || status === 'error');
   const showList = showPopup && flat.length > 0;
+
+  // La opción activa (flechas, Inicio, Fin) se desplaza a la vista dentro del listbox.
+  useEffect(() => {
+    if (!showList || active < 0) return;
+    document.getElementById(`${uid}-opt-${active}`)?.scrollIntoView?.({ block: 'nearest' });
+  }, [active, showList, uid]);
 
   // Atajos: "/" (fuera de campos de texto) o Ctrl/⌘ + K enfocan la búsqueda.
   useEffect(() => {
@@ -230,7 +241,8 @@ export default function SearchBox({ onSelect }: SearchBoxProps) {
   }
 
   let statusText = '';
-  if (trimmed.length > 0 && trimmed.length < SEARCH_MIN_CHARS) statusText = `Escribe al menos ${SEARCH_MIN_CHARS} caracteres.`;
+  if (trimmed.length > 0 && trimmed.length < SEARCH_MIN_CHARS)
+    statusText = `Escribe al menos ${SEARCH_MIN_CHARS} caracteres.`;
   else if (status === 'loading') statusText = 'Buscando…';
   else if (status === 'error') statusText = 'No pudimos buscar. Revisa tu conexión.';
   else if (status === 'done')

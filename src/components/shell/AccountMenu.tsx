@@ -63,7 +63,7 @@ export default function AccountMenu({
         onClick={onLogin}
       >
         <LogIn size={18} aria-hidden="true" />
-        Ingresar
+        <span className="btn-compact-label">Ingresar</span>
       </button>
     );
   }

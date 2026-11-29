@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
   BookOpen,
@@ -16,13 +16,15 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import type { Course, CourseCategory, Member } from '../types/community';
 import Avatar from './Avatar';
-import { COURSE_CATEGORY_LABEL, capitalize, longDate, memberMap } from './api';
+import { COURSE_CATEGORY_LABEL, capitalize, isBeforeToday, longDate, memberMap, openFirst } from './api';
 
 interface CoursesViewProps {
   courses: Course[];
   members: Member[];
   me: Member | null;
   loading: boolean;
+  /** Error de carga global: evita mostrar un estado vacío engañoso. */
+  loadError?: string | null;
   onEnroll: (courseId: string) => Promise<void>;
   onMessage: (memberId: string) => void;
   onCompose: () => void;
@@ -43,6 +45,8 @@ const COVER: Record<CourseCategory, { cls: string; icon: LucideIcon }> = {
 
 type Filter = 'todo' | CourseCategory;
 
+const courseCount = (n: number) => (n === 1 ? '1 curso' : `${n} cursos`);
+
 function CourseCard({
   course,
   instructor,
@@ -50,7 +54,6 @@ function CourseCard({
   onEnroll,
   onMessage,
   onCancelEnroll,
-  onRequireAuth,
 }: {
   course: Course;
   instructor?: Member;
@@ -64,36 +67,60 @@ function CourseCard({
   const cover = COVER[course.category] ?? COVER.otro;
   const Icon = cover.icon;
   const enrolled = me ? course.enrolledIds.includes(me.id) : false;
+  const started = isBeforeToday(course.startDate);
   const full = course.enrolled >= course.capacity;
+  const enrollRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const doneRef = useRef<HTMLSpanElement>(null);
+  /** El botón que se pulsó desaparece al cambiar el estado: el foco pasa al control equivalente. */
+  const moveFocus = useRef(false);
+
+  useEffect(() => {
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    (enrolled ? (cancelRef.current ?? doneRef.current) : enrollRef.current)?.focus();
+  }, [enrolled]);
   const mine = me?.id === course.instructorId;
   const pct = course.capacity > 0 ? Math.min(100, Math.round((course.enrolled / course.capacity) * 100)) : 0;
   const left = Math.max(0, course.capacity - course.enrolled);
 
   async function enroll() {
-    if (!me && onRequireAuth) {
-      onRequireAuth();
-      return;
-    }
+    // Sin sesión, App pide ingresar con el motivo («Para inscribirte en un curso…»).
+    if (busy) return;
+    moveFocus.current = document.activeElement === enrollRef.current;
     setBusy(true);
     await onEnroll(course.id);
     setBusy(false);
   }
 
   async function cancel() {
-    if (!onCancelEnroll) return;
+    if (!onCancelEnroll || busy) return;
+    moveFocus.current = document.activeElement === cancelRef.current;
     setBusy(true);
     await onCancelEnroll(course.id);
     setBusy(false);
   }
 
   return (
-    <article className="card hoverable" style={{ display: 'flex', flexDirection: 'column' }} aria-labelledby={`course-${course.id}`}>
+    <article
+      id={`curso-${course.id}`}
+      tabIndex={-1}
+      className={`card hoverable listing-card${started ? ' is-closed' : ''}`}
+      style={{ display: 'flex', flexDirection: 'column' }}
+      aria-labelledby={`course-${course.id}`}
+    >
       <div className={`course-cover ${cover.cls}`}>
         <Icon className="course-cover-icon" size={130} aria-hidden="true" />
         <span className="badge" style={{ background: 'rgba(255,255,255,0.18)', color: '#fff' }}>
           {COURSE_CATEGORY_LABEL[course.category]} · {capitalize(course.level)}
         </span>
       </div>
+      {started && (
+        <span className="badge badge-closed" style={{ alignSelf: 'flex-start', marginBottom: 8 }}>
+          <Clock size={13} aria-hidden="true" />
+          En curso
+        </span>
+      )}
 
       <h2 id={`course-${course.id}`} className="listing-title" style={{ marginTop: 0 }}>
         {course.title}
@@ -114,7 +141,7 @@ function CourseCard({
         {course.startDate && (
           <span className="meta">
             <CalendarDays size={15} aria-hidden="true" />
-            Inicia el {longDate(course.startDate)}
+            {started ? 'Inició el' : 'Inicia el'} {longDate(course.startDate)}
           </span>
         )}
       </div>
@@ -164,19 +191,37 @@ function CourseCard({
           <>
             {enrolled ? (
               <>
-                <span className="done-note" role="status">
+                <span className="done-note" ref={doneRef} tabIndex={-1}>
                   <Check size={18} aria-hidden="true" />
                   Ya estás inscrito
                 </span>
                 {onCancelEnroll && (
-                  <button type="button" className="btn btn-text btn-sm" onClick={() => void cancel()} disabled={busy}>
+                  <button
+                    type="button"
+                    ref={cancelRef}
+                    className="btn btn-text btn-sm"
+                    onClick={() => void cancel()}
+                    aria-disabled={busy || undefined}
+                  >
                     Cancelar inscripción
                   </button>
                 )}
               </>
+            ) : started ? (
+              <span className="small muted">Ya empezó: no recibe inscripciones.</span>
+            ) : full ? (
+              <button type="button" className="btn btn-primary" disabled>
+                Sin cupos
+              </button>
             ) : (
-              <button type="button" className="btn btn-primary" onClick={() => void enroll()} disabled={busy || full}>
-                {full ? 'Sin cupos' : 'Inscribirme'}
+              <button
+                type="button"
+                ref={enrollRef}
+                className="btn btn-primary"
+                onClick={() => void enroll()}
+                aria-disabled={busy || undefined}
+              >
+                Inscribirme
               </button>
             )}
             <button type="button" className="btn btn-ghost" onClick={() => onMessage(course.instructorId)}>
@@ -200,14 +245,18 @@ export default function CoursesView({
   onCompose,
   onCancelEnroll,
   onRequireAuth,
+  loadError,
 }: CoursesViewProps) {
   const [filter, setFilter] = useState<Filter>('todo');
   const byId = useMemo(() => memberMap(members), [members]);
   const categories = useMemo(() => [...new Set(courses.map((c) => c.category))], [courses]);
-  const visible = filter === 'todo' ? courses : courses.filter((c) => c.category === filter);
+  const visible = openFirst(filter === 'todo' ? courses : courses.filter((c) => c.category === filter), (c) =>
+    isBeforeToday(c.startDate),
+  );
+  const busyLoading = loading && courses.length === 0;
 
   return (
-    <section className="view wide" aria-labelledby="courses-title">
+    <section className="view wide" aria-labelledby="courses-title" aria-busy={busyLoading || undefined}>
       <header className="view-header">
         <div>
           <span className="view-eyebrow">
@@ -253,13 +302,17 @@ export default function CoursesView({
         </div>
       )}
 
-      {loading && courses.length === 0 && (
+      <p className="sr-only" aria-live="polite">
+        {busyLoading ? 'Cargando cursos…' : loadError && courses.length === 0 ? '' : courseCount(visible.length)}
+      </p>
+
+      {busyLoading && (
         <div className="grid-2">
           <div className="skeleton" style={{ height: 320 }} />
           <div className="skeleton" style={{ height: 320 }} />
         </div>
       )}
-      {!loading && visible.length === 0 && (
+      {!loading && !(loadError && courses.length === 0) && visible.length === 0 && (
         <div className="empty">
           <BookOpen size={36} aria-hidden="true" />
           <p>Aún no hay cursos en esta área.</p>

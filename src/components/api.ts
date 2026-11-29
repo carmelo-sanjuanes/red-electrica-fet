@@ -67,6 +67,10 @@ export const api = {
   del: <T>(path: string) => request<T>(path, { method: 'DELETE' }),
 };
 
+/** Tipo de aviso emergente: cambia el icono, el estilo y el anuncio (no solo el color). */
+export type NotifyKind = 'ok' | 'error' | 'info';
+export type Notify = (text: string, kind?: NotifyKind) => void;
+
 export function errorText(err: unknown): string {
   return err instanceof Error ? err.message : 'Algo no salió bien. Inténtalo de nuevo.';
 }
@@ -112,6 +116,36 @@ export function longDate(value?: string): string {
   const d = new Date(value.length === 10 ? `${value}T12:00:00` : value);
   if (Number.isNaN(d.getTime())) return value;
   return d.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+// ---- Fechas locales (America/Bogota) para vencimientos ----
+const BOGOTA_DAY = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Bogota',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/** Día calendario en Colombia, «AAAA-MM-DD» (en-CA formatea así). */
+export function bogotaDay(date: Date = new Date()): string {
+  return BOGOTA_DAY.format(date);
+}
+
+/** true si la fecha (AAAA-MM-DD o ISO) es anterior a hoy en Colombia. Sin fecha o inválida: false. */
+export function isBeforeToday(value?: string | null, today: string = bogotaDay()): boolean {
+  if (!value) return false;
+  let day = value;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return false;
+    day = bogotaDay(d);
+  }
+  return day < today;
+}
+
+/** Ordena primero lo vigente, conservando el orden original dentro de cada grupo. */
+export function openFirst<T>(list: T[], isClosed: (item: T) => boolean): T[] {
+  return [...list.filter((x) => !isClosed(x)), ...list.filter(isClosed)];
 }
 
 export function splitTags(text: string): string[] {

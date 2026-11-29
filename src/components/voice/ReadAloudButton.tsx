@@ -36,12 +36,22 @@ export default function ReadAloudButton({ text, label = 'el contenido', size = '
     else speak(text, id);
   }
 
-  const mainLabel = speaking ? `Pausar lectura de ${label}` : paused ? `Continuar lectura de ${label}` : `Escuchar ${label}`;
+  const mainLabel = speaking
+    ? `Pausar lectura de ${label}`
+    : paused
+      ? `Continuar lectura de ${label}`
+      : `Escuchar ${label}`;
 
   return (
     <span className={`read-aloud${size === 'md' ? ' md' : ''}`}>
       <button type="button" className="post-action" aria-pressed={speaking} aria-label={mainLabel} onClick={toggle}>
-        {speaking ? <Pause size={17} aria-hidden="true" /> : paused ? <Play size={17} aria-hidden="true" /> : <Volume2 size={17} aria-hidden="true" />}
+        {speaking ? (
+          <Pause size={17} aria-hidden="true" />
+        ) : paused ? (
+          <Play size={17} aria-hidden="true" />
+        ) : (
+          <Volume2 size={17} aria-hidden="true" />
+        )}
         <span aria-hidden="true">{speaking ? 'Pausar' : paused ? 'Continuar' : 'Escuchar'}</span>
       </button>
       {mine && (

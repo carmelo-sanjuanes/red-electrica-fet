@@ -241,7 +241,9 @@ describe('cuentas demo en producción', () => {
   it('con demoAccounts=false la contraseña demo pública no sirve', async () => {
     const prod = makeTestApp({ demoAccounts: false });
     try {
-      const res = await request(prod.app).post('/api/auth/login').send({ email: EMAILS.carlos, password: DEMO_PASSWORD });
+      const res = await request(prod.app)
+        .post('/api/auth/login')
+        .send({ email: EMAILS.carlos, password: DEMO_PASSWORD });
       expect(res.status).toBe(401);
     } finally {
       prod.close();

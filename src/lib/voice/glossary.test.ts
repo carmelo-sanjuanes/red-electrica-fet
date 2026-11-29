@@ -5,7 +5,10 @@ import { appendDictation, foldText, postprocessTranscript } from './glossary';
 const GOLDEN: [string, string][] = [
   ['el transformador es de 75 kva', 'el transformador es de 75 kVA'],
   ['necesito un transformador de 112,5 kilovoltio amperios', 'necesito un transformador de 112,5 kVA'],
-  ['la subestación tiene 2 transformadores de 500 kilovoltios amperios', 'la subestación tiene 2 transformadores de 500 kVA'],
+  [
+    'la subestación tiene 2 transformadores de 500 kilovoltios amperios',
+    'la subestación tiene 2 transformadores de 500 kVA',
+  ],
   ['cuántos k v a tiene la planta', 'cuántos kVA tiene la planta'],
   ['un sistema fotovoltaico de 10 kilovatios', 'un sistema fotovoltaico de 10 kW'],
   ['el consumo fue de 350 kilovatios hora este mes', 'el consumo fue de 350 kWh este mes'],

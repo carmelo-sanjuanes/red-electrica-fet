@@ -43,7 +43,9 @@ export function foldText(text: string): string {
 
 function capitalizeLike(original: string, replacement: string): string {
   const first = original.charAt(0);
-  return first && first !== first.toLowerCase() ? replacement.charAt(0).toUpperCase() + replacement.slice(1) : replacement;
+  return first && first !== first.toLowerCase()
+    ? replacement.charAt(0).toUpperCase() + replacement.slice(1)
+    : replacement;
 }
 
 /** Unidad con número: conserva el número tal como se dictó y normaliza el espacio. */

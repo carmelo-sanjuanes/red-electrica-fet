@@ -1,9 +1,10 @@
 // Foros técnicos (PLAN §6.6): listado con filtros, detalle de hilo, votos y "Respuesta Técnica Validada".
 // El enrutamiento por URL (#/foros/<id>) lo hace App: aquí solo se llama onOpenThread.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MessagesSquare, Plus } from 'lucide-react';
 import type { ForumCategory, ForumThread, Member } from '../types/community';
 import { api } from './api';
+import type { Notify } from './api';
 import NewThreadForm from './forum/NewThreadForm';
 import ThreadDetail from './forum/ThreadDetail';
 import ThreadList from './forum/ThreadList';
@@ -18,15 +19,33 @@ export interface ForumViewProps {
   onOpenThread: (id: string | null) => void;
   onMessage: (memberId: string) => void;
   onRequireAuth?: () => void;
-  notify: (text: string) => void;
+  notify: Notify;
 }
 
-export default function ForumView({ me, members, threadId, onOpenThread, onMessage, onRequireAuth, notify }: ForumViewProps) {
+export default function ForumView({
+  me,
+  members,
+  threadId,
+  onOpenThread,
+  onMessage,
+  onRequireAuth,
+  notify,
+}: ForumViewProps) {
   const [categories, setCategories] = useState<ForumCategory[]>(FORUM_CATEGORIES);
   const [category, setCategory] = useState<CategoryFilter>('todas');
   const [sort, setSort] = useState<ForumSort>('recent');
   const [q, setQ] = useState('');
   const [composing, setComposing] = useState(false);
+  const askRef = useRef<HTMLButtonElement>(null);
+  const refocusAsk = useRef(false);
+
+  // Al cancelar el formulario, el foco vuelve al botón «Hacer una pregunta» que reaparece.
+  useEffect(() => {
+    if (!composing && refocusAsk.current) {
+      refocusAsk.current = false;
+      askRef.current?.focus();
+    }
+  }, [composing]);
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -65,7 +84,7 @@ export default function ForumView({ me, members, threadId, onOpenThread, onMessa
 
   function created(thread: ForumThread) {
     setComposing(false);
-    notify('Tu pregunta quedó publicada.');
+    notify('Tu pregunta quedó publicada.', 'ok');
     onOpenThread(thread.id);
   }
 
@@ -86,7 +105,7 @@ export default function ForumView({ me, members, threadId, onOpenThread, onMessa
           </p>
         </div>
         {!composing && (
-          <button type="button" className="btn btn-primary" onClick={startCompose}>
+          <button type="button" className="btn btn-primary" ref={askRef} onClick={startCompose}>
             <Plus size={18} aria-hidden="true" />
             Hacer una pregunta
           </button>
@@ -99,7 +118,10 @@ export default function ForumView({ me, members, threadId, onOpenThread, onMessa
             categories={categories}
             initialCategory={category === 'todas' ? undefined : category}
             onCreated={created}
-            onCancel={() => setComposing(false)}
+            onCancel={() => {
+              refocusAsk.current = true;
+              setComposing(false);
+            }}
             onRequireAuth={onRequireAuth}
           />
         </div>

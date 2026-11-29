@@ -1,5 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiRequestError, api, initials, isAuthError, splitTags, timeAgo } from './api';
+import {
+  ApiRequestError,
+  api,
+  bogotaDay,
+  initials,
+  isAuthError,
+  isBeforeToday,
+  openFirst,
+  splitTags,
+  timeAgo,
+} from './api';
 
 describe('initials', () => {
   it('toma la inicial del nombre y del primer apellido', () => {
@@ -77,8 +87,9 @@ describe('splitTags', () => {
 
 describe('api (fetch)', () => {
   function mockFetch(status = 200, body: unknown = { ok: true }) {
-    const fn = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
-      new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }),
+    const fn = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) =>
+        new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }),
     );
     vi.stubGlobal('fetch', fn);
     return fn;
@@ -154,9 +165,31 @@ describe('api (fetch)', () => {
   });
 
   it('respuesta de error sin JSON usa un mensaje genérico', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('<html>', { status: 502 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('<html>', { status: 502 })),
+    );
     const err = (await api.get('/api/posts').catch((e: unknown) => e)) as ApiRequestError;
     expect(err.status).toBe(502);
     expect(err.message).toMatch(/no salió bien/);
+  });
+});
+
+describe('fechas locales (America/Bogota)', () => {
+  it('bogotaDay usa el día de Colombia, no el UTC', () => {
+    // 03:00 UTC del 30 de nov. son las 22:00 del 29 de nov. en Bogotá.
+    expect(bogotaDay(new Date('2026-11-30T03:00:00Z'))).toBe('2026-11-29');
+  });
+
+  it('isBeforeToday: vencida solo si es anterior a hoy; hoy sigue vigente', () => {
+    expect(isBeforeToday('2026-11-28', '2026-11-29')).toBe(true);
+    expect(isBeforeToday('2026-11-29', '2026-11-29')).toBe(false);
+    expect(isBeforeToday('2026-12-01', '2026-11-29')).toBe(false);
+    expect(isBeforeToday(undefined, '2026-11-29')).toBe(false);
+    expect(isBeforeToday('no es fecha', '2026-11-29')).toBe(false);
+  });
+
+  it('openFirst deja primero lo vigente y conserva el orden', () => {
+    expect(openFirst([1, 2, 3, 4], (n) => n % 2 === 1)).toEqual([2, 4, 1, 3]);
   });
 });

@@ -14,7 +14,8 @@ const me: Member = {
   skills: [],
   color: '#15803D',
   online: true,
-  isModerator: false, isVerified: true,
+  isModerator: false,
+  isVerified: true,
   joinedAt: '2026-01-01T00:00:00.000Z',
 };
 const lucia: Member = { ...me, id: 'm-lucia', name: 'Lucía Ferrer', role: 'docente' };
@@ -34,7 +35,16 @@ describe('ChatView sin sesión', () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     const onRequireAuth = vi.fn();
-    render(<ChatView me={null} members={[]} channels={channels} target={null} onRequireAuth={onRequireAuth} notify={vi.fn()} />);
+    render(
+      <ChatView
+        me={null}
+        members={[]}
+        channels={channels}
+        target={null}
+        onRequireAuth={onRequireAuth}
+        notify={vi.fn()}
+      />,
+    );
     expect(screen.getByText('Ingresa para ver y enviar mensajes')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
     expect(onRequireAuth).toHaveBeenCalled();
@@ -52,7 +62,9 @@ describe('ChatView con sesión', () => {
       const body = url.startsWith('/api/conversations')
         ? []
         : url.includes('after=')
-          ? (poll++ === 0 ? [msg('2', 'm-lucia', '¿Alguien tiene telurómetro?', '2026-03-01T10:05:00.000Z')] : [])
+          ? poll++ === 0
+            ? [msg('2', 'm-lucia', '¿Alguien tiene telurómetro?', '2026-03-01T10:05:00.000Z')]
+            : []
           : history;
       return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
     });
@@ -68,7 +80,9 @@ describe('ChatView con sesión', () => {
     await act(async () => {
       vi.advanceTimersByTime(THREAD_POLL_MS);
     });
-    await waitFor(() => expect(screen.getByText('Nuevo mensaje de Lucía Ferrer: ¿Alguien tiene telurómetro?')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText('Nuevo mensaje de Lucía Ferrer: ¿Alguien tiene telurómetro?')).toBeInTheDocument(),
+    );
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringContaining('/api/messages?channelId=general&after=2026-03-01T10%3A00%3A00.000Z'),
       expect.anything(),

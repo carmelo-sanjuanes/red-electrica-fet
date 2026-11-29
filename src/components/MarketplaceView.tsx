@@ -1,14 +1,37 @@
-import { useMemo, useState } from 'react';
-import { Briefcase, CalendarClock, Check, HandCoins, MapPin, MessageCircle, Plus, Search, Users, Wifi } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Ban,
+  Briefcase,
+  CalendarClock,
+  Check,
+  HandCoins,
+  MapPin,
+  MessageCircle,
+  Plus,
+  Search,
+  Users,
+  Wifi,
+} from 'lucide-react';
 import type { Job, JobKind, Member } from '../types/community';
 import Avatar from './Avatar';
-import { JOB_KIND_BADGE, JOB_KIND_LABEL, capitalize, longDate, memberMap, timeAgo } from './api';
+import {
+  JOB_KIND_BADGE,
+  JOB_KIND_LABEL,
+  capitalize,
+  isBeforeToday,
+  longDate,
+  memberMap,
+  openFirst,
+  timeAgo,
+} from './api';
 
 interface MarketplaceViewProps {
   jobs: Job[];
   members: Member[];
   me: Member | null;
   loading: boolean;
+  /** Error de carga global: evita mostrar un estado vacío engañoso. */
+  loadError?: string | null;
   onApply: (jobId: string) => Promise<void>;
   onMessage: (memberId: string) => void;
   onCompose: (kind?: JobKind) => void;
@@ -37,7 +60,6 @@ function JobCard({
   me,
   onApply,
   onMessage,
-  onRequireAuth,
 }: {
   job: Job;
   poster?: Member;
@@ -50,22 +72,45 @@ function JobCard({
   const [busy, setBusy] = useState(false);
   const mine = me?.id === job.postedBy;
   const applied = me ? job.applicantIds.includes(me.id) : false;
+  const closed = isBeforeToday(job.deadline);
   const labels = APPLY_LABEL[job.kind];
+  const applyRef = useRef<HTMLButtonElement>(null);
+  const doneRef = useRef<HTMLSpanElement>(null);
+  const moveFocus = useRef(false);
+
+  // «Postularme» se sustituye por «Postulación enviada»: el foco pasa a esa confirmación.
+  useEffect(() => {
+    if (!applied || !moveFocus.current) return;
+    moveFocus.current = false;
+    doneRef.current?.focus();
+  }, [applied]);
 
   async function apply() {
-    if (!me && onRequireAuth) {
-      onRequireAuth();
-      return;
-    }
+    // Sin sesión, App pide ingresar con el motivo («Para postularte…»).
+    if (busy) return;
+    moveFocus.current = document.activeElement === applyRef.current;
     setBusy(true);
     await onApply(job.id);
     setBusy(false);
   }
 
   return (
-    <article className="card hoverable" aria-labelledby={`job-${job.id}`}>
+    <article
+      id={`vacante-${job.id}`}
+      tabIndex={-1}
+      className={`card hoverable listing-card${closed ? ' is-closed' : ''}`}
+      aria-labelledby={`job-${job.id}`}
+    >
       <div className="row-between wrap">
-        <span className={`badge ${JOB_KIND_BADGE[job.kind]}`}>{JOB_KIND_LABEL[job.kind]}</span>
+        <span className="row wrap" style={{ gap: 8 }}>
+          <span className={`badge ${JOB_KIND_BADGE[job.kind]}`}>{JOB_KIND_LABEL[job.kind]}</span>
+          {closed && (
+            <span className="badge badge-closed">
+              <Ban size={13} aria-hidden="true" />
+              Cerrada
+            </span>
+          )}
+        </span>
         <time className="tiny muted" dateTime={job.createdAt}>
           {timeAgo(job.createdAt)}
         </time>
@@ -87,7 +132,7 @@ function JobCard({
         {job.deadline && (
           <span className="meta">
             <CalendarClock size={15} aria-hidden="true" />
-            Hasta el {longDate(job.deadline)}
+            {closed ? 'Cerró el' : 'Hasta el'} {longDate(job.deadline)}
           </span>
         )}
         <span className="meta">
@@ -148,12 +193,20 @@ function JobCard({
                 Enviar mensaje
               </button>
               {applied ? (
-                <span className="done-note" role="status">
+                <span className="done-note" ref={doneRef} tabIndex={-1}>
                   <Check size={18} aria-hidden="true" />
                   {labels.done}
                 </span>
+              ) : closed ? (
+                <span className="small muted">Ya no recibe respuestas.</span>
               ) : (
-                <button type="button" className="btn btn-primary" onClick={apply} disabled={busy}>
+                <button
+                  type="button"
+                  ref={applyRef}
+                  className="btn btn-primary"
+                  onClick={() => void apply()}
+                  aria-disabled={busy || undefined}
+                >
                   {labels.idle}
                 </button>
               )}
@@ -174,24 +227,35 @@ export default function MarketplaceView({
   onMessage,
   onCompose,
   onRequireAuth,
+  loadError,
 }: MarketplaceViewProps) {
   const [filter, setFilter] = useState<Filter>('todo');
   const [search, setSearch] = useState('');
   const byId = useMemo(() => memberMap(members), [members]);
 
   const q = search.trim().toLowerCase();
-  const visible = jobs.filter(
-    (j) =>
-      (filter === 'todo' || j.kind === filter) &&
-      (!q ||
-        [j.title, j.company, j.location, j.description, ...j.tags].some((s) => s.toLowerCase().includes(q))),
+  const visible = openFirst(
+    jobs.filter(
+      (j) =>
+        (filter === 'todo' || j.kind === filter) &&
+        (!q || [j.title, j.company, j.location, j.description, ...j.tags].some((s) => s.toLowerCase().includes(q))),
+    ),
+    (j) => isBeforeToday(j.deadline),
   );
+  const busyLoading = loading && jobs.length === 0;
+  const failed = !!loadError && jobs.length === 0;
 
   const composeLabel =
-    filter === 'oferta' ? 'Ofrecer algo' : filter === 'demanda' ? 'Publicar una necesidad' : filter === 'empleo' ? 'Publicar empleo' : 'Publicar';
+    filter === 'oferta'
+      ? 'Ofrecer algo'
+      : filter === 'demanda'
+        ? 'Publicar una necesidad'
+        : filter === 'empleo'
+          ? 'Publicar empleo'
+          : 'Publicar';
 
   return (
-    <section className="view" aria-labelledby="market-title">
+    <section className="view" aria-labelledby="market-title" aria-busy={busyLoading || undefined}>
       <header className="view-header">
         <div>
           <span className="view-eyebrow">
@@ -226,6 +290,7 @@ export default function MarketplaceView({
               onClick={() => setFilter(f.id)}
             >
               {f.label}
+              <span className="sr-only">, </span>
               <span className="tiny" style={{ opacity: 0.7 }}>
                 {f.id === 'todo' ? jobs.length : jobs.filter((j) => j.kind === f.id).length}
               </span>
@@ -247,14 +312,24 @@ export default function MarketplaceView({
         </div>
       </div>
 
+      <p className="sr-only" aria-live="polite">
+        {busyLoading
+          ? 'Cargando publicaciones…'
+          : failed
+            ? ''
+            : visible.length === 1
+              ? '1 publicación'
+              : `${visible.length} publicaciones`}
+      </p>
+
       <div className="stack">
-        {loading && jobs.length === 0 && (
+        {busyLoading && (
           <>
             <div className="skeleton" />
             <div className="skeleton" />
           </>
         )}
-        {!loading && visible.length === 0 && (
+        {!loading && !failed && visible.length === 0 && (
           <div className="empty">
             <Briefcase size={36} aria-hidden="true" />
             <p>No encontramos publicaciones con esos criterios.</p>

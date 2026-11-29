@@ -51,10 +51,7 @@ export function votesText(score: number): string {
 
 /** Minúsculas y sin tildes, para la búsqueda local. */
 export function normalize(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase();
+  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 }
 
 /** Todas las palabras de la consulta aparecen en alguno de los textos. */

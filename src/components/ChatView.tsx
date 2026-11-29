@@ -1,10 +1,23 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { ArrowLeft, Briefcase, FlaskConical, Hash, LogIn, MessagesSquare, Search, Send, Zap } from 'lucide-react';
+import {
+  ArrowLeft,
+  Briefcase,
+  FlaskConical,
+  Hash,
+  LogIn,
+  MessagesSquare,
+  RefreshCw,
+  Search,
+  Send,
+  WifiOff,
+  Zap,
+} from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Channel, Conversation, CreateMessagePayload, Member, Message } from '../types/community';
 import Avatar from './Avatar';
 import { ROLE_LABEL, api, clockTime, dayLabel, errorText, isAuthError, memberMap } from './api';
+import type { Notify } from './api';
 import DictationButton from './voice/DictationButton';
 import { appendDictation } from '../lib/voice/glossary';
 import '../styles/features.css';
@@ -23,7 +36,11 @@ interface ChatViewProps {
   target: ChatTarget | null;
   /** Abre el diálogo de ingreso. */
   onRequireAuth?: () => void;
-  notify?: (text: string) => void;
+  notify?: Notify;
+  /** Estado de la comprobación de sesión: mientras no sea 'ready', no se afirma que no hay sesión. */
+  session?: 'checking' | 'unknown' | 'ready';
+  /** Vuelve a comprobar la sesión tras un error de red. */
+  onRetrySession?: () => void;
 }
 
 type Active = { type: 'channel' | 'dm'; id: string };
@@ -55,7 +72,46 @@ export function mergeMessages(prev: Message[], incoming: Message[]): Message[] {
 
 // ---------- Sin sesión ----------
 
-function SignedOut({ onRequireAuth }: { onRequireAuth?: () => void }) {
+function SignedOut({
+  onRequireAuth,
+  session = 'ready',
+  onRetrySession,
+}: {
+  onRequireAuth?: () => void;
+  session?: ChatViewProps['session'];
+  onRetrySession?: () => void;
+}) {
+  if (session === 'checking') {
+    return (
+      <section className="view" aria-labelledby="chat-title" aria-busy="true">
+        <div className="card signed-out">
+          <h1 id="chat-title" className="view-title" style={{ fontSize: 24 }}>
+            Mensajes
+          </h1>
+          <p className="soft" role="status">
+            Comprobando tu sesión…
+          </p>
+        </div>
+      </section>
+    );
+  }
+  if (session === 'unknown') {
+    return (
+      <section className="view" aria-labelledby="chat-title">
+        <div className="card signed-out">
+          <WifiOff size={44} aria-hidden="true" style={{ color: 'var(--text-muted)' }} />
+          <h1 id="chat-title" className="view-title" style={{ fontSize: 24 }}>
+            Mensajes
+          </h1>
+          <p className="soft">No pudimos comprobar tu sesión. Revisa tu conexión e inténtalo de nuevo.</p>
+          <button type="button" className="btn btn-primary" onClick={() => onRetrySession?.()}>
+            <RefreshCw size={18} aria-hidden="true" />
+            Reintentar
+          </button>
+        </div>
+      </section>
+    );
+  }
   return (
     <section className="view" aria-labelledby="chat-title">
       <div className="card signed-out">
@@ -92,7 +148,7 @@ interface ThreadProps {
   onBack: () => void;
   onSent: () => void;
   onRequireAuth?: () => void;
-  notify?: (text: string) => void;
+  notify?: Notify;
 }
 
 function ChatThread({ me, active, byId, channel, partner, onBack, onSent, onRequireAuth, notify }: ThreadProps) {
@@ -224,7 +280,7 @@ function ChatThread({ me, active, byId, channel, partner, onBack, onSent, onRequ
         list.map((x) => (x.tempId === p.tempId ? { ...x, status: 'failed', error: errorText(err) } : x)),
       );
       if (isAuthError(err)) onRequireAuth?.();
-      else notify?.('No se envió el mensaje. Puedes reintentarlo.');
+      else notify?.('No se envió el mensaje. Puedes reintentarlo.', 'error');
     }
   }
 
@@ -255,12 +311,21 @@ function ChatThread({ me, active, byId, channel, partner, onBack, onSent, onRequ
   }
 
   const title = channel ? `#${channel.name}` : partner ? partner.name : 'Conversación';
-  const placeholder = channel ? `Escribe en #${channel.name}` : partner ? `Escribe a ${partner.name}` : 'Escribe un mensaje';
+  const placeholder = channel
+    ? `Escribe en #${channel.name}`
+    : partner
+      ? `Escribe a ${partner.name}`
+      : 'Escribe un mensaje';
 
   return (
     <>
       <div className="chat-thread-head">
-        <button type="button" className="icon-btn plain chat-back" onClick={onBack} aria-label="Volver a la lista de conversaciones">
+        <button
+          type="button"
+          className="icon-btn plain chat-back"
+          onClick={onBack}
+          aria-label="Volver a la lista de conversaciones"
+        >
           <ArrowLeft size={20} aria-hidden="true" />
         </button>
         {channel && (
@@ -337,7 +402,9 @@ function ChatThread({ me, active, byId, channel, partner, onBack, onSent, onRequ
                 <div className="msg-col">
                   {!cont ? (
                     <div className="msg-meta">
-                      <strong className={mine ? 'sr-only' : undefined}>{mine ? 'Tú' : (sender?.name ?? 'Miembro')}</strong>
+                      <strong className={mine ? 'sr-only' : undefined}>
+                        {mine ? 'Tú' : (sender?.name ?? 'Miembro')}
+                      </strong>
                       <time dateTime={m.createdAt}>{clockTime(m.createdAt)}</time>
                     </div>
                   ) : (
@@ -361,11 +428,24 @@ function ChatThread({ me, active, byId, channel, partner, onBack, onSent, onRequ
                 <span className="msg-state failed">
                   No se envió
                   <span aria-hidden="true">·</span>
-                  <button type="button" onClick={() => void deliver(p)}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      // El botón desaparece al reintentar: el foco vuelve al campo del mensaje.
+                      void deliver(p);
+                      inputRef.current?.focus();
+                    }}
+                  >
                     Reintentar
                   </button>
                   <span aria-hidden="true">·</span>
-                  <button type="button" onClick={() => discard(p.tempId)}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      discard(p.tempId);
+                      inputRef.current?.focus();
+                    }}
+                  >
                     Descartar
                   </button>
                 </span>
@@ -406,7 +486,11 @@ function ChatThread({ me, active, byId, channel, partner, onBack, onSent, onRequ
           onKeyDown={onKeyDown}
           maxLength={MESSAGE_MAX}
         />
-        <DictationButton compact fieldLabel="el mensaje" onText={(t) => setDraft((d) => appendDictation(d, t, MESSAGE_MAX))} />
+        <DictationButton
+          compact
+          fieldLabel="el mensaje"
+          onText={(t) => setDraft((d) => appendDictation(d, t, MESSAGE_MAX))}
+        />
         <button type="submit" className="btn btn-primary" disabled={!draft.trim()} aria-label="Enviar mensaje">
           <Send size={18} aria-hidden="true" />
           <span className="hide-sm" aria-hidden="true">
@@ -499,7 +583,9 @@ function ChatInner({
 
   const q = search.trim().toLowerCase();
   const visibleChannels = q ? channels.filter((c) => c.name.toLowerCase().includes(q)) : channels;
-  const visibleDms = q ? dmThreads.filter((t) => (byId.get(t.partnerId)?.name ?? '').toLowerCase().includes(q)) : dmThreads;
+  const visibleDms = q
+    ? dmThreads.filter((t) => (byId.get(t.partnerId)?.name ?? '').toLowerCase().includes(q))
+    : dmThreads;
   const people = q
     ? members
         .filter(
@@ -665,7 +751,7 @@ function ChatInner({
 }
 
 export default function ChatView(props: ChatViewProps) {
-  const { me, onRequireAuth } = props;
-  if (!me) return <SignedOut onRequireAuth={onRequireAuth} />;
+  const { me, onRequireAuth, session, onRetrySession } = props;
+  if (!me) return <SignedOut onRequireAuth={onRequireAuth} session={session} onRetrySession={onRetrySession} />;
   return <ChatInner key={me.id} {...props} me={me} />;
 }

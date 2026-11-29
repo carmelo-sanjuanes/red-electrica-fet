@@ -133,9 +133,7 @@ function AuthDialogInner({ initialTab = 'login', reason, onClose, onAuthenticate
     const keys = order.filter((k) => found[k]);
     const extra = Object.keys(found).filter((k) => !order.includes(k));
     const count = keys.length + extra.length;
-    setFormError(
-      summary ?? (count === 1 ? 'Revisa el campo marcado.' : `Revisa los ${count} campos marcados.`),
-    );
+    setFormError(summary ?? (count === 1 ? 'Revisa el campo marcado.' : `Revisa los ${count} campos marcados.`));
     const first = keys[0];
     if (first) focusField(first);
   }
@@ -370,8 +368,8 @@ function AuthDialogInner({ initialTab = 'login', reason, onClose, onAuthenticate
                       {...fieldErrorProps(id('consent'), errors.consent)}
                     />
                     <label htmlFor={id('consent')}>
-                      Autorizo a la FET el tratamiento de mis datos personales conforme a la Ley 1581 de 2012 y al
-                      aviso de privacidad.
+                      Autorizo a la FET el tratamiento de mis datos personales conforme a la Ley 1581 de 2012 y al aviso
+                      de privacidad.
                       <span className="field-req" aria-hidden="true">
                         {' '}
                         *

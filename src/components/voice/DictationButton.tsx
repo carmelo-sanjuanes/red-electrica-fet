@@ -54,10 +54,15 @@ export default function DictationButton({ onText, fieldLabel, disabled, compact,
         type="button"
         className={`voice-btn${listening ? ' recording' : ''}`}
         aria-pressed={listening}
-        aria-label={listening ? `Detener dictado${suffix}` : `Dictar por voz${suffix}`}
+        aria-label={`Dictar por voz${suffix}`}
         aria-describedby={statusId}
-        onClick={d.toggle}
-        disabled={disabled || processing}
+        title={listening ? 'Detener el dictado' : undefined}
+        onClick={() => {
+          if (processing || (disabled && !listening)) return;
+          d.toggle();
+        }}
+        disabled={disabled && !processing && !listening}
+        aria-disabled={processing || undefined}
       >
         {listening ? <Square size={18} aria-hidden="true" /> : <Mic size={20} aria-hidden="true" />}
       </button>

@@ -1,4 +1,14 @@
-import { BookOpen, Briefcase, Megaphone, MessageCircle, MessagesSquare, Newspaper, PenLine, Users, Zap } from 'lucide-react';
+import {
+  BookOpen,
+  Briefcase,
+  Megaphone,
+  MessageCircle,
+  MessagesSquare,
+  Newspaper,
+  PenLine,
+  Users,
+  Zap,
+} from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Member } from '../types/community';
 import type { ViewId } from '../lib/router';
@@ -17,12 +27,12 @@ interface NavEntry {
 
 /** Orden: lo que se lee (noticias, foros), lo que se conversa, oportunidades y personas. */
 export const NAV_ITEMS: NavEntry[] = [
-  { id: 'feed', label: 'Noticias y actualizaciones', short: 'Noticias', icon: Newspaper },
+  { id: 'feed', label: 'Noticias y actualizaciones', short: 'Inicio', icon: Newspaper },
   { id: 'forum', label: 'Foros técnicos', short: 'Foros', icon: MessagesSquare },
   { id: 'chat', label: 'Mensajes y chat', short: 'Chat', icon: MessageCircle },
   { id: 'marketplace', label: 'Empleos, oferta y demanda', short: 'Empleos', icon: Briefcase },
   { id: 'courses', label: 'Cursos y formación', short: 'Cursos', icon: BookOpen },
-  { id: 'directory', label: 'Directorio de miembros', short: 'Directorio', icon: Users },
+  { id: 'directory', label: 'Directorio de miembros', short: 'Personas', icon: Users },
   { id: 'ads', label: 'Aliados', short: 'Aliados', icon: Megaphone },
 ];
 

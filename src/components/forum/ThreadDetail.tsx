@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ArrowLeft, BadgeCheck, MessageSquareText, RefreshCw, Tag } from 'lucide-react';
 import type {
@@ -11,6 +11,7 @@ import type {
   VoteValue,
 } from '../../types/community';
 import { ROLE_LABEL, api, errorText, isAuthError, longDate, memberMap, timeAgo } from '../api';
+import type { Notify } from '../api';
 import Avatar from '../Avatar';
 import DictationButton from '../voice/DictationButton';
 import ReadAloudButton from '../voice/ReadAloudButton';
@@ -34,7 +35,7 @@ interface ThreadDetailProps {
   onBack: () => void;
   onMessage: (memberId: string) => void;
   onRequireAuth?: () => void;
-  notify: (text: string) => void;
+  notify: Notify;
 }
 
 interface Loaded {
@@ -60,18 +61,21 @@ function AuthorName({
   const name = member?.name ?? 'Miembro de la comunidad';
   if (me?.id === id) return <span className="strong">{name} (tú)</span>;
   return (
-    <button
-      type="button"
-      className="author-link"
-      onClick={() => onMessage(id)}
-      aria-label={`${name}: enviar mensaje`}
-    >
+    <button type="button" className="author-link" onClick={() => onMessage(id)} aria-label={`${name}: enviar mensaje`}>
       {name}
     </button>
   );
 }
 
-export default function ThreadDetail({ threadId, me, members, onBack, onMessage, onRequireAuth, notify }: ThreadDetailProps) {
+export default function ThreadDetail({
+  threadId,
+  me,
+  members,
+  onBack,
+  onMessage,
+  onRequireAuth,
+  notify,
+}: ThreadDetailProps) {
   const [reload, setReload] = useState(0);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [busyVote, setBusyVote] = useState<string | null>(null);
@@ -81,6 +85,9 @@ export default function ThreadDetail({ threadId, me, members, onBack, onMessage,
   const [sending, setSending] = useState(false);
   const byId = useMemo(() => memberMap(members), [members]);
   const formId = useId();
+  const sectionRef = useRef<HTMLElement>(null);
+  /** data-focus-key del botón que tenía el foco antes de actualizar los datos (votar, validar). */
+  const restoreFocus = useRef<string | null>(null);
 
   const key = `${threadId}|${me?.id ?? ''}|${reload}`;
 
@@ -101,15 +108,29 @@ export default function ThreadDetail({ threadId, me, members, onBack, onMessage,
   const data = current?.data;
 
   function setData(next: ForumThreadDetail) {
+    const active = document.activeElement;
+    const focusKey = active instanceof HTMLElement ? active.dataset.focusKey : undefined;
+    if (focusKey) restoreFocus.current = focusKey;
     setLoaded({ key, data: next });
   }
+
+  // Al reordenar las respuestas (p. ej. la validada pasa al primer lugar) React mueve los nodos y el
+  // navegador suelta el foco: se devuelve al mismo botón por su clave estable.
+  useLayoutEffect(() => {
+    const focusKey = restoreFocus.current;
+    if (!focusKey) return;
+    restoreFocus.current = null;
+    const candidates = sectionRef.current?.querySelectorAll<HTMLElement>('[data-focus-key]') ?? [];
+    const el = Array.from(candidates).find((x) => x.dataset.focusKey === focusKey);
+    if (el && document.activeElement !== el) el.focus({ preventScroll: false });
+  }, [loaded]);
 
   function handleError(err: unknown) {
     if (isAuthError(err)) {
       onRequireAuth?.();
       return;
     }
-    notify(errorText(err));
+    notify(errorText(err), 'error');
   }
 
   async function vote(targetType: 'thread' | 'reply', targetId: string, value: VoteValue) {
@@ -150,7 +171,12 @@ export default function ThreadDetail({ threadId, me, members, onBack, onMessage,
       const next = await api.post<ForumThreadDetail>(`/api/forum/replies/${encodeURIComponent(r.id)}/validate`, {});
       setData(next);
       const nowValid = next.replies.find((x) => x.id === r.id)?.validated;
-      notify(nowValid ? 'Marcaste la respuesta como Respuesta Técnica Validada.' : 'Quitaste la marca de Respuesta Técnica Validada.');
+      notify(
+        nowValid
+          ? 'Marcaste la respuesta como Respuesta Técnica Validada.'
+          : 'Quitaste la marca de Respuesta Técnica Validada.',
+        'ok',
+      );
     } catch (err) {
       handleError(err);
     } finally {
@@ -173,10 +199,13 @@ export default function ThreadDetail({ threadId, me, members, onBack, onMessage,
     setReplyError(null);
     try {
       const payload: CreateReplyPayload = { body };
-      const next = await api.post<ForumThreadDetail>(`/api/forum/threads/${encodeURIComponent(threadId)}/replies`, payload);
+      const next = await api.post<ForumThreadDetail>(
+        `/api/forum/threads/${encodeURIComponent(threadId)}/replies`,
+        payload,
+      );
       setData(next);
       setReply('');
-      notify('Tu respuesta quedó publicada.');
+      notify('Tu respuesta quedó publicada.', 'ok');
     } catch (err) {
       if (isAuthError(err)) onRequireAuth?.();
       setReplyError(apiFieldErrors(err).body ?? errorText(err));
@@ -240,7 +269,7 @@ export default function ThreadDetail({ threadId, me, members, onBack, onMessage,
     .join('. ');
 
   return (
-    <section className="view" aria-labelledby="thread-title">
+    <section className="view" aria-labelledby="thread-title" ref={sectionRef}>
       {back}
 
       <article className="card" aria-labelledby="thread-title">
@@ -251,11 +280,14 @@ export default function ThreadDetail({ threadId, me, members, onBack, onMessage,
             subject="la pregunta"
             own={me?.id === thread.authorId}
             busy={busyVote === thread.id}
+            focusKey={`vote-${thread.id}`}
             onVote={(v) => void vote('thread', thread.id, v)}
           />
           <div style={{ minWidth: 0 }}>
             <div className="row wrap" style={{ gap: 8 }}>
-              <span className={`badge ${FORUM_CATEGORY_BADGE[thread.category] ?? ''}`}>{categoryLabel(thread.category)}</span>
+              <span className={`badge ${FORUM_CATEGORY_BADGE[thread.category] ?? ''}`}>
+                {categoryLabel(thread.category)}
+              </span>
               {thread.hasValidated && <ValidatedSeal short />}
             </div>
             <h1 id="thread-title" className="view-title" style={{ fontSize: 26, margin: '10px 0 8px' }}>
@@ -341,13 +373,17 @@ export default function ThreadDetail({ threadId, me, members, onBack, onMessage,
                   subject={`la respuesta de ${ra?.name ?? 'un miembro'}`}
                   own={own}
                   busy={busyVote === r.id}
+                  focusKey={`vote-${r.id}`}
                   onVote={(v) => void vote('reply', r.id, v)}
                 />
                 <div style={{ minWidth: 0 }}>
                   <div className="row" style={{ marginBottom: 10 }}>
                     <Avatar member={ra} name={ra?.name} size="sm" />
                     <div className="small" style={{ minWidth: 0 }}>
-                      <h3 id={`reply-${r.id}-by`} style={{ fontSize: 'inherit', fontFamily: 'inherit', fontWeight: 'inherit' }}>
+                      <h3
+                        id={`reply-${r.id}-by`}
+                        style={{ fontSize: 'inherit', fontFamily: 'inherit', fontWeight: 'inherit' }}
+                      >
                         <span className="sr-only">Respuesta de </span>
                         <AuthorName member={ra} id={r.authorId} me={me} onMessage={onMessage} />
                       </h3>
@@ -364,9 +400,11 @@ export default function ThreadDetail({ threadId, me, members, onBack, onMessage,
                       <button
                         type="button"
                         className={`btn btn-sm ${r.validated ? 'btn-ghost' : 'btn-soft'}`}
-                        aria-pressed={r.validated}
-                        disabled={busyValidate === r.id}
-                        onClick={() => void toggleValidate(r)}
+                        data-focus-key={`validate-${r.id}`}
+                        aria-disabled={busyValidate === r.id || undefined}
+                        onClick={() => {
+                          if (busyValidate !== r.id) void toggleValidate(r);
+                        }}
                       >
                         <BadgeCheck size={16} aria-hidden="true" />
                         {r.validated ? 'Quitar validación' : 'Marcar como Respuesta Técnica Validada'}
@@ -389,7 +427,9 @@ export default function ThreadDetail({ threadId, me, members, onBack, onMessage,
       </div>
 
       <form className="card stack" style={{ marginTop: 20, gap: 12 }} onSubmit={submitReply} noValidate>
-        <h2 style={{ fontSize: 18 }}>{me ? <label htmlFor={`${formId}-reply`}>Tu respuesta</label> : 'Tu respuesta'}</h2>
+        <h2 style={{ fontSize: 18 }}>
+          {me ? <label htmlFor={`${formId}-reply`}>Tu respuesta</label> : 'Tu respuesta'}
+        </h2>
         {me ? (
           <>
             <div className="field-with-voice">
@@ -404,7 +444,10 @@ export default function ThreadDetail({ threadId, me, members, onBack, onMessage,
                 aria-describedby={replyError ? `${formId}-err` : `${formId}-hint`}
                 placeholder="Comparte tu experiencia y, si aplica, la norma y el numeral."
               />
-              <DictationButton fieldLabel="la respuesta" onText={(t) => setReply((v) => appendDictation(v, t, REPLY_MAX))} />
+              <DictationButton
+                fieldLabel="la respuesta"
+                onText={(t) => setReply((v) => appendDictation(v, t, REPLY_MAX))}
+              />
             </div>
             {replyError ? (
               <span id={`${formId}-err`} className="field-error" role="alert">
@@ -423,9 +466,7 @@ export default function ThreadDetail({ threadId, me, members, onBack, onMessage,
           </>
         ) : (
           <div className="row wrap" style={{ gap: 12 }}>
-            <p className="small soft">
-              Ingresa para responder y votar.
-            </p>
+            <p className="small soft">Ingresa para responder y votar.</p>
             <button type="button" className="btn btn-primary btn-sm" onClick={() => onRequireAuth?.()}>
               Ingresar
             </button>

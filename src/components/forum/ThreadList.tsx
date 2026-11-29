@@ -133,7 +133,11 @@ export default function ThreadList({
       </div>
 
       <p className="sr-only" aria-live="polite">
-        {loading ? 'Cargando preguntas…' : current?.error ? '' : plural(visible.length, 'pregunta encontrada', 'preguntas encontradas')}
+        {loading
+          ? 'Cargando preguntas…'
+          : current?.error
+            ? ''
+            : plural(visible.length, 'pregunta encontrada', 'preguntas encontradas')}
       </p>
 
       <div className="stack">
@@ -202,7 +206,9 @@ export default function ThreadList({
                   </div>
                 )}
                 <p className="tiny muted" style={{ marginTop: 10 }}>
-                  <span className="sr-only">{votesText(t.score)}, {plural(t.replyCount, 'respuesta', 'respuestas')}. </span>
+                  <span className="sr-only">
+                    {votesText(t.score)}, {plural(t.replyCount, 'respuesta', 'respuestas')}.{' '}
+                  </span>
                   Pregunta de {author?.name ?? 'un miembro'} · Actividad{' '}
                   <time dateTime={t.lastActivityAt}>{timeAgo(t.lastActivityAt)}</time>
                 </p>

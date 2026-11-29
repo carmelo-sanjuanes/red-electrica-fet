@@ -16,6 +16,10 @@ export function focusableIn(container: HTMLElement): HTMLElement[] {
   );
 }
 
+/** Pila de diálogos abiertos: el teclado y el foco solo los gestiona el superior. */
+const openDialogs: HTMLElement[] = [];
+const isTopmost = (node: HTMLElement) => openDialogs[openDialogs.length - 1] === node;
+
 interface Options {
   open: boolean;
   onClose: () => void;
@@ -54,8 +58,10 @@ export function useModalDialog<T extends HTMLElement>({
     const target = initialFocus?.current ?? bySelector ?? focusableIn(node)[0] ?? node;
     target.focus();
 
+    // Se escucha en document (no solo en el diálogo): tras un clic en el fondo el foco queda en <body>
+    // y Escape debe seguir cerrando. Solo actúa el diálogo superior si hay varios abiertos.
     function onKeyDown(e: KeyboardEvent) {
-      if (!node) return;
+      if (!node || !isTopmost(node)) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
@@ -83,15 +89,27 @@ export function useModalDialog<T extends HTMLElement>({
 
     // Si el foco escapa (clic en el fondo, lector de pantalla), vuelve al diálogo.
     function onFocusIn(e: FocusEvent) {
-      if (node && e.target instanceof Node && !node.contains(e.target)) {
+      if (node && isTopmost(node) && e.target instanceof Node && !node.contains(e.target)) {
         (focusableIn(node)[0] ?? node).focus();
       }
     }
 
-    node.addEventListener('keydown', onKeyDown);
+    // Un clic en el fondo deja el foco en <body>: se devuelve al diálogo sin cerrarlo.
+    function onMouseDown(e: MouseEvent) {
+      if (!node || !isTopmost(node) || !(e.target instanceof Node) || node.contains(e.target)) return;
+      e.preventDefault();
+      if (!node.contains(document.activeElement)) (focusableIn(node)[0] ?? node).focus();
+    }
+
+    openDialogs.push(node);
+    document.addEventListener('keydown', onKeyDown);
     document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('mousedown', onMouseDown);
     return () => {
-      node.removeEventListener('keydown', onKeyDown);
+      const idx = openDialogs.lastIndexOf(node);
+      if (idx >= 0) openDialogs.splice(idx, 1);
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onMouseDown);
       document.removeEventListener('focusin', onFocusIn);
       document.body.style.overflow = previousOverflow;
       if (opener && opener.isConnected) opener.focus();

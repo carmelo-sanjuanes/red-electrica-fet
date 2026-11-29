@@ -7,7 +7,15 @@ import { fileURLToPath } from 'node:url';
 import { createSessionStore, sessionMiddleware } from './auth.js';
 import { openDatabase } from './db.js';
 import { seedIfEmpty } from './seed.js';
-import { loginLimiter, registerLimiter, csrfGuard, devCors, requestLogger, securityHeaders, writeLimiter } from './security.js';
+import {
+  loginLimiter,
+  registerLimiter,
+  csrfGuard,
+  devCors,
+  requestLogger,
+  securityHeaders,
+  writeLimiter,
+} from './security.js';
 import { HttpError, now } from './util.js';
 import { authRoutes } from './routes/auth.js';
 import { memberRoutes, postRoutes } from './routes/community.js';
@@ -50,7 +58,11 @@ export function createApp(options = {}) {
   const db = openDatabase(dbPath);
   if (seed) seedIfEmpty(db, seedPath, { demoPasswords: demoAccounts });
   const sessions = createSessionStore(db);
-  const ctx = { db, sessions, isProd, loginLimiter: loginLimiter(rateLimits.auth ?? 10),
+  const ctx = {
+    db,
+    sessions,
+    isProd,
+    loginLimiter: loginLimiter(rateLimits.auth ?? 10),
     registerLimiter: registerLimiter(rateLimits.register ?? rateLimits.auth ?? 5),
   };
 

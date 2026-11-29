@@ -43,7 +43,10 @@ const ID_RE = /^[\w-]{1,80}$/;
 
 /** Convierte `location.hash` ("#/foros/thread-001") en una ruta. Desconocido → inicio. */
 export function parseHash(hash: string): Route {
-  const raw = hash.replace(/^#/, '').replace(/^\/+/, '').replace(/[?#].*$/, '');
+  const raw = hash
+    .replace(/^#/, '')
+    .replace(/^\/+/, '')
+    .replace(/[?#].*$/, '');
   const [slug = '', id, ...rest] = raw.split('/').map((p) => safeDecode(p));
   if (!slug) return { ...DEFAULT_ROUTE };
   const view = SLUG_TO_VIEW.get(slug.toLowerCase());

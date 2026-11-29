@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { CreateThreadPayload, ForumCategory, ForumThread } from '../../types/community';
 import { api, errorText, isAuthError, splitTags } from '../api';
@@ -19,7 +19,13 @@ type Field = 'category' | 'title' | 'body' | 'tags';
 const TITLE_MAX = 140;
 const BODY_MAX = 5000;
 
-export default function NewThreadForm({ categories, initialCategory, onCreated, onCancel, onRequireAuth }: NewThreadFormProps) {
+export default function NewThreadForm({
+  categories,
+  initialCategory,
+  onCreated,
+  onCancel,
+  onRequireAuth,
+}: NewThreadFormProps) {
   const id = useId();
   const [category, setCategory] = useState<ForumCategory | ''>(initialCategory ?? '');
   const [title, setTitle] = useState('');
@@ -29,6 +35,15 @@ export default function NewThreadForm({ categories, initialCategory, onCreated, 
   const [formError, setFormError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+
+  // El botón «Hacer una pregunta» desaparece al abrir el formulario: el foco pasa a su primer campo
+  // (la categoría, o el título si ya viene elegida) para no dejarlo en <body>.
+  useEffect(() => {
+    const first = initialCategory ? 'title' : 'category';
+    formRef.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
+    // Solo al montar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function validate(): Partial<Record<Field, string>> {
     const e: Partial<Record<Field, string>> = {};
@@ -83,7 +98,14 @@ export default function NewThreadForm({ categories, initialCategory, onCreated, 
     ) : null;
 
   return (
-    <form ref={formRef} className="card stack" style={{ gap: 18 }} onSubmit={submit} noValidate aria-labelledby={`${id}-h`}>
+    <form
+      ref={formRef}
+      className="card stack"
+      style={{ gap: 18 }}
+      onSubmit={submit}
+      noValidate
+      aria-labelledby={`${id}-h`}
+    >
       <h2 id={`${id}-h`} style={{ fontSize: 20 }}>
         Nueva pregunta técnica
       </h2>
@@ -155,7 +177,10 @@ export default function NewThreadForm({ categories, initialCategory, onCreated, 
             aria-describedby={describe('body', 'h')}
             placeholder="Contexto, datos de la instalación (tensión, kVA, tipo de suelo…) y qué ya intentaste."
           />
-          <DictationButton fieldLabel="la descripción" onText={(t) => setBody((v) => appendDictation(v, t, BODY_MAX))} />
+          <DictationButton
+            fieldLabel="la descripción"
+            onText={(t) => setBody((v) => appendDictation(v, t, BODY_MAX))}
+          />
         </div>
         <span id={`${id}-body-hint`} className="field-hint">
           Entre 10 y {BODY_MAX} caracteres. Al dictar, corregimos siglas como RETIE, kVA o SPT.

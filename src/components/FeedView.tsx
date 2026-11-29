@@ -16,6 +16,8 @@ interface FeedViewProps {
   me: Member | null;
   ads: Ad[];
   loading: boolean;
+  /** Error de carga global: evita mostrar un estado vacío engañoso. */
+  loadError?: string | null;
   onCompose: () => void;
   onLike: (postId: string) => void;
   onComment: (postId: string, text: string) => Promise<boolean>;
@@ -77,7 +79,7 @@ function PostCard({
   }
 
   return (
-    <article className="card hoverable" aria-labelledby={`post-${post.id}`}>
+    <article id={`publicacion-${post.id}`} tabIndex={-1} className="card hoverable" aria-labelledby={`post-${post.id}`}>
       <div className="post-head">
         <Avatar member={author} name={author?.name} />
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -111,7 +113,7 @@ function PostCard({
           type="button"
           className={`post-action${liked ? ' liked' : ''}`}
           aria-pressed={liked}
-          onClick={() => (me ? onLike(post.id) : onRequireAuth ? onRequireAuth() : onLike(post.id))}
+          onClick={() => onLike(post.id)}
         >
           <Heart size={18} aria-hidden="true" />
           {post.likes} me gusta
@@ -239,14 +241,17 @@ export default function FeedView({
   onMessage,
   onDelete,
   onRequireAuth,
+  loadError,
 }: FeedViewProps) {
   const [filter, setFilter] = useState<Filter>('todo');
   const byId = useMemo(() => memberMap(members), [members]);
   const visible = filter === 'todo' ? posts : posts.filter((p) => p.category === filter);
+  const busyLoading = loading && posts.length === 0;
+  const failed = !!loadError && posts.length === 0;
   const firstName = me?.name.replace(/^(Dr\.|Dra\.|Ing\.)\s+/, '').split(' ')[0];
 
   return (
-    <section className="view" aria-labelledby="feed-title">
+    <section className="view" aria-labelledby="feed-title" aria-busy={busyLoading || undefined}>
       <header className="view-header">
         <div>
           <span className="view-eyebrow">
@@ -289,14 +294,24 @@ export default function FeedView({
         </div>
       </div>
 
+      <p className="sr-only" aria-live="polite">
+        {busyLoading
+          ? 'Cargando publicaciones…'
+          : failed
+            ? ''
+            : visible.length === 1
+              ? '1 publicación'
+              : `${visible.length} publicaciones`}
+      </p>
+
       <div className="stack">
-        {loading && posts.length === 0 && (
+        {busyLoading && (
           <>
             <div className="skeleton" />
             <div className="skeleton" />
           </>
         )}
-        {!loading && visible.length === 0 && (
+        {!loading && !failed && visible.length === 0 && (
           <div className="empty">
             <Newspaper size={36} aria-hidden="true" />
             <p>Todavía no hay publicaciones en este tema.</p>

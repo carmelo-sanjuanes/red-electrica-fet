@@ -17,7 +17,9 @@ describe('prepareForSpeech', () => {
     expect(prepareForSpeech('Consumo de 350 kWh, red de 13,2 kV y 10 kW')).toBe(
       'Consumo de 350 kilovatios hora, red de 13,2 kilovoltios y 10 kilovatios',
     );
-    expect(prepareForSpeech('Cumple la NTC 2050 y el RETILAP')).toBe('Cumple la ene te ce dos mil cincuenta y el Retilap');
+    expect(prepareForSpeech('Cumple la NTC 2050 y el RETILAP')).toBe(
+      'Cumple la ene te ce dos mil cincuenta y el Retilap',
+    );
     expect(prepareForSpeech('Medimos 8 Ω en el SPT; 220 V y 60 Hz')).toBe(
       'Medimos 8 ohmios en el ese pe te; 220 voltios y 60 hercios',
     );

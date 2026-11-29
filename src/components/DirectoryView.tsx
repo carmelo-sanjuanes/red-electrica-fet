@@ -8,6 +8,8 @@ interface DirectoryViewProps {
   members: Member[];
   me: Member | null;
   loading: boolean;
+  /** Error de carga global: evita mostrar un estado vacío engañoso. */
+  loadError?: string | null;
   onMessage: (memberId: string) => void;
   /** Abre el diálogo de ingreso. */
   onRequireAuth?: () => void;
@@ -24,7 +26,7 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'contratista', label: 'Contratistas' },
 ];
 
-export default function DirectoryView({ members, me, loading, onMessage, onRequireAuth }: DirectoryViewProps) {
+export default function DirectoryView({ members, me, loading, loadError, onMessage }: DirectoryViewProps) {
   const [filter, setFilter] = useState<Filter>('todo');
   const [search, setSearch] = useState('');
   const q = search.trim().toLowerCase();
@@ -37,9 +39,11 @@ export default function DirectoryView({ members, me, loading, onMessage, onRequi
           [m.name, m.headline, m.organization ?? '', m.location, ...m.skills].some((s) => s.toLowerCase().includes(q))),
     )
     .sort((a, b) => Number(b.online) - Number(a.online) || a.name.localeCompare(b.name, 'es'));
+  const busyLoading = loading && members.length === 0;
+  const failed = !!loadError && members.length === 0;
 
   return (
-    <section className="view wide" aria-labelledby="dir-title">
+    <section className="view wide" aria-labelledby="dir-title" aria-busy={busyLoading || undefined}>
       <header className="view-header">
         <div>
           <span className="view-eyebrow">
@@ -86,14 +90,24 @@ export default function DirectoryView({ members, me, loading, onMessage, onRequi
         </div>
       </div>
 
-      {loading && members.length === 0 && (
+      <p className="sr-only" aria-live="polite">
+        {busyLoading
+          ? 'Cargando miembros…'
+          : failed
+            ? ''
+            : visible.length === 1
+              ? '1 miembro'
+              : `${visible.length} miembros`}
+      </p>
+
+      {busyLoading && (
         <div className="grid-3">
           <div className="skeleton" />
           <div className="skeleton" />
           <div className="skeleton" />
         </div>
       )}
-      {!loading && visible.length === 0 && (
+      {!loading && !failed && visible.length === 0 && (
         <div className="empty">
           <Users size={36} aria-hidden="true" />
           <p>No encontramos miembros con esos criterios.</p>
@@ -104,7 +118,13 @@ export default function DirectoryView({ members, me, loading, onMessage, onRequi
         {visible.map((m) => {
           const isMe = me?.id === m.id;
           return (
-            <article key={m.id} className="card hoverable member-card" aria-labelledby={`mem-${m.id}`}>
+            <article
+              key={m.id}
+              id={`miembro-${m.id}`}
+              tabIndex={-1}
+              className="card hoverable member-card"
+              aria-labelledby={`mem-${m.id}`}
+            >
               <div className="row" style={{ alignItems: 'flex-start' }}>
                 <Avatar member={m} size="lg" showPresence />
                 <div style={{ minWidth: 0 }}>
@@ -142,7 +162,7 @@ export default function DirectoryView({ members, me, loading, onMessage, onRequi
                 {isMe ? (
                   <span className="badge badge-blue">Eres tú</span>
                 ) : (
-                  <button type="button" className="btn btn-ghost btn-block" onClick={() => (!me && onRequireAuth ? onRequireAuth() : onMessage(m.id))}>
+                  <button type="button" className="btn btn-ghost btn-block" onClick={() => onMessage(m.id)}>
                     <MessageCircle size={17} aria-hidden="true" />
                     Enviar mensaje
                   </button>

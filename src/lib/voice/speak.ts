@@ -97,7 +97,9 @@ export function pickSpanishVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesi
 }
 
 export function isSpeechSupported(): boolean {
-  return typeof window !== 'undefined' && !!window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function';
+  return (
+    typeof window !== 'undefined' && !!window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function'
+  );
 }
 
 export type SpeechStatus = 'idle' | 'speaking' | 'paused';

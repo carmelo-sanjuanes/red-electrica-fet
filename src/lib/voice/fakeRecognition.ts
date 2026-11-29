@@ -40,4 +40,3 @@ export class FakeRecognition implements RecognitionLike {
 export function installFakeRecognition() {
   vi.stubGlobal('webkitSpeechRecognition', FakeRecognition);
 }
-

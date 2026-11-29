@@ -12,6 +12,10 @@ interface AdsPanelProps {
   onAdvertise?: () => void;
   /** Abre el diálogo de ingreso (para escribir al anunciante sin sesión). */
   onRequireAuth?: () => void;
+  /** true mientras se cargan los datos: muestra un esqueleto en lugar del estado vacío. */
+  loading?: boolean;
+  /** Error de carga: no se afirma que «pronto» habrá aliados. */
+  loadError?: string | null;
 }
 
 /** Solo enlaces http(s) absolutos: cualquier otro esquema (javascript:, data:, '#') no se enlaza. */
@@ -30,7 +34,6 @@ function AdCard({
   inline,
   meId,
   onMessage,
-  onRequireAuth,
 }: {
   ad: Ad;
   inline?: boolean;
@@ -69,11 +72,7 @@ function AdCard({
           ad.cta && <span className="ad-cta">{ad.cta}</span>
         )}
         {sponsorId && onMessage && sponsorId !== meId && (
-          <button
-            type="button"
-            className="btn btn-text btn-sm"
-            onClick={() => (!meId && onRequireAuth ? onRequireAuth() : onMessage(sponsorId))}
-          >
+          <button type="button" className="btn btn-text btn-sm" onClick={() => onMessage(sponsorId)}>
             <MessageCircle size={15} aria-hidden="true" />
             Hablar por chat
           </button>
@@ -91,7 +90,17 @@ export default function AdsPanel({
   onMessage,
   onAdvertise,
   onRequireAuth,
+  loading,
+  loadError,
 }: AdsPanelProps) {
+  const empty =
+    ads.length > 0 ? null : loading ? (
+      <div className="skeleton" style={{ height: 140 }} aria-hidden="true" />
+    ) : loadError ? (
+      <p className="small muted">No pudimos cargar los aliados.</p>
+    ) : (
+      <p className="small muted">Pronto verás aquí a nuestros aliados.</p>
+    );
   if (variant === 'inline') {
     if (ads.length === 0) return null;
     const ad = ads[index % ads.length]!;
@@ -119,7 +128,7 @@ export default function AdsPanel({
 
   if (variant === 'page') {
     return (
-      <section className="view" aria-labelledby="ads-title">
+      <section className="view" aria-labelledby="ads-title" aria-busy={(loading && ads.length === 0) || undefined}>
         <header className="view-header">
           <div>
             <span className="view-eyebrow">
@@ -136,7 +145,7 @@ export default function AdsPanel({
           {ads.map((ad) => (
             <AdCard key={ad.id} ad={ad} meId={meId} onMessage={onMessage} onRequireAuth={onRequireAuth} />
           ))}
-          {ads.length === 0 && <div className="empty">Pronto verás aquí a nuestros aliados.</div>}
+          {empty && <div className="empty">{empty}</div>}
         </div>
         {invite}
       </section>
@@ -144,13 +153,17 @@ export default function AdsPanel({
   }
 
   return (
-    <aside className="app-rail" aria-label="Aliados de la comunidad">
+    <aside
+      className="app-rail"
+      aria-label="Aliados de la comunidad"
+      aria-busy={(loading && ads.length === 0) || undefined}
+    >
       <h2 className="rail-title">Aliados de la comunidad</h2>
       <div className="stack" style={{ gap: 14 }}>
         {ads.map((ad) => (
           <AdCard key={ad.id} ad={ad} meId={meId} onMessage={onMessage} onRequireAuth={onRequireAuth} />
         ))}
-        {ads.length === 0 && <p className="small muted">Pronto verás aquí a nuestros aliados.</p>}
+        {empty}
       </div>
       {invite}
     </aside>

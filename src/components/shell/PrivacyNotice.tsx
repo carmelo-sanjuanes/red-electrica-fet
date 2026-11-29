@@ -29,22 +29,22 @@ export default function PrivacyNotice({ id = 'aviso-privacidad', headingLevel = 
         habilidades y el contenido que publiques (publicaciones, mensajes, postulaciones e inscripciones).
       </p>
       <p>
-        <strong>Finalidades:</strong> crear y administrar tu cuenta; mostrar tu perfil en el directorio de la
-        comunidad; permitir mensajes, postulaciones a vacantes e inscripciones a cursos; moderar el contenido; y
-        enviarte avisos sobre tu actividad. No vendemos tus datos ni los usamos para publicidad de terceros.
+        <strong>Finalidades:</strong> crear y administrar tu cuenta; mostrar tu perfil en el directorio de la comunidad;
+        permitir mensajes, postulaciones a vacantes e inscripciones a cursos; moderar el contenido; y enviarte avisos
+        sobre tu actividad. No vendemos tus datos ni los usamos para publicidad de terceros.
       </p>
       <p>
-        <strong>Tus derechos:</strong> conocer, actualizar y rectificar tus datos; pedir prueba de esta
-        autorización; ser informado sobre su uso; revocar la autorización o pedir la supresión cuando no exista un
-        deber legal de conservarlos; y presentar quejas ante la Superintendencia de Industria y Comercio (SIC).
+        <strong>Tus derechos:</strong> conocer, actualizar y rectificar tus datos; pedir prueba de esta autorización;
+        ser informado sobre su uso; revocar la autorización o pedir la supresión cuando no exista un deber legal de
+        conservarlos; y presentar quejas ante la Superintendencia de Industria y Comercio (SIC).
       </p>
       <p>
-        <strong>Cómo ejercerlos:</strong> escribe al canal de protección de datos de la FET (por definir). Las
-        consultas se responden en máximo 10 días hábiles y los reclamos en máximo 15 días hábiles.
+        <strong>Cómo ejercerlos:</strong> escribe al canal de protección de datos de la FET (por definir). Las consultas
+        se responden en máximo 10 días hábiles y los reclamos en máximo 15 días hábiles.
       </p>
       <p>
-        <strong>Datos sensibles y menores:</strong> no te pedimos datos sensibles. La comunidad es para mayores de
-        18 años.
+        <strong>Datos sensibles y menores:</strong> no te pedimos datos sensibles. La comunidad es para mayores de 18
+        años.
       </p>
     </section>
   );

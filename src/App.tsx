@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
-import { CheckCircle2, LogIn, RefreshCw, UserPlus, WifiOff } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Info, LogIn, RefreshCw, UserPlus, WifiOff } from 'lucide-react';
 import type { Ad, Channel, Course, DeleteResponse, Job, Member, MeResponse, Post } from './types/community';
 import Sidebar, { MobileNav, MobileTopbar } from './components/Sidebar';
 import FeedView from './components/FeedView';
@@ -14,6 +14,7 @@ import AdsPanel from './components/AdsPanel';
 import ProgressiveComposer from './components/ProgressiveComposer';
 import type { ComposerKind, Published } from './components/ProgressiveComposer';
 import { api, errorText, isAuthError } from './components/api';
+import type { NotifyKind } from './components/api';
 import AuthDialog from './components/shell/AuthDialog';
 import type { AuthTab } from './components/shell/AuthDialog';
 import ProfileDialog from './components/shell/ProfileDialog';
@@ -45,6 +46,30 @@ interface CommunityData {
 }
 
 const TOAST_MS = 6000;
+/** Los errores se leen con más calma: duran más en pantalla. */
+const TOAST_ERROR_MS = 9000;
+
+interface Toast {
+  text: string;
+  kind: NotifyKind;
+}
+
+/** Sesión: 'checking' mientras se consulta; 'unknown' si falló la red (no se sabe si hay sesión). */
+type SessionState = 'checking' | 'unknown' | 'ready';
+
+/** Tarjeta a la que llevar el foco tras elegir un resultado de la búsqueda global. */
+interface FocusTarget {
+  elementId: string;
+  nonce: number;
+}
+
+const TOAST_ICON: Record<NotifyKind, typeof CheckCircle2> = {
+  ok: CheckCircle2,
+  error: AlertTriangle,
+  info: Info,
+};
+/** Prefijo leído por el lector de pantalla (el icono es decorativo). */
+const TOAST_PREFIX: Record<NotifyKind, string> = { ok: '', error: 'Error: ', info: '' };
 
 async function fetchCommunity(): Promise<CommunityData> {
   const [members, posts, jobs, courses, ads, channels] = await Promise.all([
@@ -56,6 +81,16 @@ async function fetchCommunity(): Promise<CommunityData> {
     api.get<Channel[]>('/api/channels'),
   ]);
   return { members, posts, jobs, courses, ads, channels };
+}
+
+function ToastView({ toast, inChat }: { toast: Toast; inChat: boolean }) {
+  const Icon = TOAST_ICON[toast.kind];
+  return (
+    <div className={`toast toast-${toast.kind}${inChat ? ' toast-chat' : ''}`} aria-hidden="true">
+      <Icon size={18} />
+      <span className="toast-text">{toast.text}</span>
+    </div>
+  );
 }
 
 const replaceById = <T extends { id: string }>(list: T[], item: T) => list.map((x) => (x.id === item.id ? item : x));
@@ -71,7 +106,7 @@ export default function App() {
   const view = route.view;
   const [prefs, updatePrefs] = usePrefs();
   const [me, setMe] = useState<Member | null>(null);
-  const [sessionChecked, setSessionChecked] = useState(false);
+  const [session, setSession] = useState<SessionState>('checking');
   const [members, setMembers] = useState<Member[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -85,15 +120,19 @@ export default function App() {
   const [auth, setAuth] = useState<AuthState>({ open: false, tab: 'login', reason: null });
   const [profileOpen, setProfileOpen] = useState(false);
   const [prefsOpen, setPrefsOpen] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<Toast | null>(null);
+  // Tarjeta pendiente de enfocar (ref: se consume en un efecto sin setState); el contador dispara el efecto.
+  const pendingFocus = useRef<FocusTarget | null>(null);
+  const [focusRequest, setFocusRequest] = useState(0);
   const toastTimer = useRef<number | undefined>(undefined);
   const mainRef = useRef<HTMLElement>(null);
   const announcerRef = useRef<HTMLDivElement>(null);
 
-  const notify = useCallback((text: string) => {
+  // notify(text) sigue funcionando: sin tipo es 'info' (neutro), nunca un éxito supuesto.
+  const notify = useCallback((text: string, kind: NotifyKind = 'info') => {
     window.clearTimeout(toastTimer.current);
-    setToast(text);
-    toastTimer.current = window.setTimeout(() => setToast(null), TOAST_MS);
+    setToast({ text, kind });
+    toastTimer.current = window.setTimeout(() => setToast(null), kind === 'error' ? TOAST_ERROR_MS : TOAST_MS);
   }, []);
 
   const applyData = useCallback((data: CommunityData) => {
@@ -114,15 +153,31 @@ export default function App() {
       .finally(() => alive && setLoading(false));
     api
       .get<MeResponse>('/api/auth/me')
-      .then((res) => alive && setMe(res.user))
-      .catch(() => undefined)
-      .finally(() => alive && setSessionChecked(true));
+      .then((res) => {
+        if (!alive) return;
+        setMe(res.user);
+        setSession('ready');
+      })
+      // Un 401 significa «sin sesión»; un error de red no permite saberlo (no se muestra como anónimo).
+      .catch((err: unknown) => alive && setSession(isAuthError(err) ? 'ready' : 'unknown'));
     return () => {
       alive = false;
     };
   }, [applyData]);
 
+  const checkSession = useCallback(async () => {
+    setSession('checking');
+    try {
+      const res = await api.get<MeResponse>('/api/auth/me');
+      setMe(res.user);
+      setSession('ready');
+    } catch (err) {
+      setSession(isAuthError(err) ? 'ready' : 'unknown');
+    }
+  }, []);
+
   const reload = useCallback(async () => {
+    if (session === 'unknown') void checkSession();
     setLoading(true);
     setLoadError(null);
     try {
@@ -132,9 +187,30 @@ export default function App() {
     } finally {
       setLoading(false);
     }
-  }, [applyData]);
+  }, [applyData, session, checkSession]);
 
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
+
+  // Alto real de las barras móviles (varía con el tamaño de texto y la sesión): el chat lo usa
+  // para que el campo de mensaje nunca quede debajo de la barra inferior.
+  useEffect(() => {
+    const root = document.documentElement;
+    const measure = () => {
+      const top = document.querySelector<HTMLElement>('.mobile-topbar');
+      const nav = document.querySelector<HTMLElement>('.mobile-nav');
+      root.style.setProperty('--topbar-h', `${top?.offsetHeight ?? 0}px`);
+      root.style.setProperty('--mobilenav-h', `${nav?.offsetHeight ?? 0}px`);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    document.querySelectorAll('.mobile-topbar, .mobile-nav').forEach((el) => ro.observe(el));
+    window.addEventListener('resize', measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, []);
 
   // ---- Navegación: título, anuncio y foco en cada cambio de ruta ----
   // Se compara con la ruta anterior (no con un "primer render"): StrictMode ejecuta los efectos dos veces
@@ -150,6 +226,24 @@ export default function App() {
     mainRef.current?.focus({ preventScroll: true });
   }, [route]);
 
+  // Resultado de la búsqueda global: tras navegar (y cuando los datos estén), se desplaza a la tarjeta,
+  // se enfoca y se resalta un momento. Va después del efecto de ruta para no perder el foco en <main>.
+  useEffect(() => {
+    const target = pendingFocus.current;
+    if (!target) return;
+    const el = document.getElementById(target.elementId);
+    if (!el) {
+      if (!loading) pendingFocus.current = null;
+      return;
+    }
+    pendingFocus.current = null;
+    const reduce = document.documentElement.getAttribute('data-motion') === 'reduce';
+    el.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+    el.focus({ preventScroll: true });
+    el.classList.add('is-highlighted');
+    window.setTimeout(() => el.classList.remove('is-highlighted'), 2500);
+  }, [focusRequest, route, loading, posts, jobs, courses, members]);
+
   const go = useCallback((next: Route) => setRoute(next), [setRoute]);
   const navigate = useCallback((next: ViewId) => go({ view: next, threadId: null }), [go]);
   const openThread = useCallback((id: string | null) => go({ view: 'forum', threadId: id }), [go]);
@@ -159,21 +253,28 @@ export default function App() {
     setAuth({ open: true, tab, reason: reason ?? null });
   }, []);
   const onRequireAuth = useCallback(() => requireAuth(), [requireAuth]);
+  const onRequireAuthChat = useCallback(
+    () => requireAuth('Para ver y enviar mensajes necesitas ingresar.'),
+    [requireAuth],
+  );
   const closeAuth = useCallback(() => setAuth((a) => ({ ...a, open: false })), []);
 
   const sessionLost = useCallback(() => {
     setMe(null);
+    setSession('ready');
     requireAuth('Tu sesión terminó. Ingresa de nuevo para continuar.');
   }, [requireAuth]);
 
   function handleAuthenticated(user: Member, mode: AuthTab) {
     setMe(user);
+    setSession('ready');
     setMembers((prev) => upsertMember(prev, user));
     setAuth((a) => ({ ...a, open: false }));
     notify(
       mode === 'register'
         ? `¡Bienvenido, ${firstName(user.name)}! Tu cuenta quedó creada.`
         : `Hola, ${firstName(user.name)}. Ya ingresaste.`,
+      'ok',
     );
   }
 
@@ -185,20 +286,20 @@ export default function App() {
     }
     setMe(null);
     setProfileOpen(false);
-    notify('Cerraste sesión. Puedes seguir leyendo.');
+    notify('Cerraste sesión. Puedes seguir leyendo.', 'ok');
   }
 
   function handleProfileSaved(user: Member) {
     setMe(user);
     setMembers((prev) => upsertMember(prev, user));
     setProfileOpen(false);
-    notify('Guardamos los cambios de tu perfil.');
+    notify('Guardamos los cambios de tu perfil.', 'ok');
   }
 
   const openDM = useCallback(
     (memberId: string) => {
       if (memberId === me?.id) {
-        notify('Este es tu propio perfil.');
+        notify('Este es tu propio perfil.', 'info');
         return;
       }
       if (!me) {
@@ -224,19 +325,24 @@ export default function App() {
   const closeComposer = useCallback(() => setComposer((c) => ({ ...c, open: false })), []);
 
   function handleSearch(hit: SearchHit) {
+    const focusCard = (view: ViewId, elementId: string) => {
+      pendingFocus.current = { elementId, nonce: Date.now() };
+      setFocusRequest((n) => n + 1);
+      navigate(view);
+    };
     switch (hit.type) {
       case 'member':
         if (me && hit.id !== me.id) openDM(hit.id);
-        else navigate('directory');
+        else focusCard('directory', `miembro-${hit.id}`);
         break;
       case 'post':
-        navigate('feed');
+        focusCard('feed', `publicacion-${hit.id}`);
         break;
       case 'job':
-        navigate('marketplace');
+        focusCard('marketplace', `vacante-${hit.id}`);
         break;
       case 'course':
-        navigate('courses');
+        focusCard('courses', `curso-${hit.id}`);
         break;
       case 'thread':
         openThread(hit.id);
@@ -248,7 +354,7 @@ export default function App() {
   /** Maneja el error de una acción: 401 → pedir ingreso; otro → mensaje claro. */
   function actionFailed(err: unknown) {
     if (isAuthError(err)) sessionLost();
-    else notify(errorText(err));
+    else notify(errorText(err), 'error');
   }
 
   async function toggleLike(postId: string) {
@@ -304,7 +410,7 @@ export default function App() {
     try {
       await api.del<DeleteResponse>(`/api/posts/${encodeURIComponent(postId)}`);
       setPosts((prev) => prev.filter((p) => p.id !== postId));
-      notify('Eliminamos la publicación.');
+      notify('Eliminamos la publicación.', 'ok');
     } catch (err) {
       actionFailed(err);
     }
@@ -322,6 +428,7 @@ export default function App() {
         updated.kind === 'empleo'
           ? 'Tu postulación fue enviada. Puedes escribirle a quien publicó.'
           : 'Avisamos a quien publicó que te interesa.',
+        'ok',
       );
     } catch (err) {
       actionFailed(err);
@@ -336,7 +443,7 @@ export default function App() {
     try {
       const updated = await api.post<Course>(`/api/courses/${encodeURIComponent(courseId)}/enroll`);
       setCourses((prev) => replaceById(prev, updated));
-      notify('¡Listo! Quedaste inscrito en el curso.');
+      notify('¡Listo! Quedaste inscrito en el curso.', 'ok');
     } catch (err) {
       actionFailed(err);
     }
@@ -350,7 +457,7 @@ export default function App() {
     try {
       const updated = await api.del<Course>(`/api/courses/${encodeURIComponent(courseId)}/enroll`);
       setCourses((prev) => replaceById(prev, updated));
-      notify('Cancelamos tu inscripción en el curso.');
+      notify('Cancelamos tu inscripción en el curso.', 'ok');
     } catch (err) {
       actionFailed(err);
     }
@@ -398,7 +505,9 @@ export default function App() {
           channels={channels}
           target={chatTarget}
           notify={notify}
-          onRequireAuth={onRequireAuth}
+          onRequireAuth={onRequireAuthChat}
+          session={session}
+          onRetrySession={() => void checkSession()}
         />
       );
       break;
@@ -422,6 +531,7 @@ export default function App() {
           members={members}
           me={me}
           loading={loading}
+          loadError={loadError}
           onApply={applyJob}
           onMessage={openDM}
           onCompose={(kind) => openComposer(kind)}
@@ -436,6 +546,7 @@ export default function App() {
           members={members}
           me={me}
           loading={loading}
+          loadError={loadError}
           onEnroll={enrollCourse}
           onCancelEnroll={cancelEnroll}
           onMessage={openDM}
@@ -446,7 +557,14 @@ export default function App() {
       break;
     case 'directory':
       content = (
-        <DirectoryView members={members} me={me} loading={loading} onMessage={openDM} onRequireAuth={onRequireAuth} />
+        <DirectoryView
+          members={members}
+          me={me}
+          loading={loading}
+          loadError={loadError}
+          onMessage={openDM}
+          onRequireAuth={onRequireAuth}
+        />
       );
       break;
     case 'ads':
@@ -454,6 +572,8 @@ export default function App() {
         <AdsPanel
           ads={ads}
           variant="page"
+          loading={loading}
+          loadError={loadError}
           meId={me?.id}
           onMessage={openDM}
           onAdvertise={() => openComposer('ad')}
@@ -469,6 +589,7 @@ export default function App() {
           me={me}
           ads={ads}
           loading={loading}
+          loadError={loadError}
           onCompose={() => openComposer('post')}
           onLike={toggleLike}
           onComment={addComment}
@@ -481,7 +602,8 @@ export default function App() {
 
   const accountProps = {
     me,
-    checkingSession: !sessionChecked,
+    // Con la sesión sin confirmar (cargando o sin red) no se ofrece «Ingresar» a quien quizá ya ingresó.
+    checkingSession: session !== 'ready',
     onLogin: () => requireAuth(),
     onProfile: () => setProfileOpen(true),
     onPreferences: () => setPrefsOpen(true),
@@ -507,17 +629,30 @@ export default function App() {
             className={`app-main${isChat ? ' is-chat' : ''}`}
             aria-label={VIEW_TITLE[view]}
           >
-            {loadError && (
+            {session === 'unknown' && (
               <div className="error-banner" role="alert">
                 <WifiOff size={18} aria-hidden="true" />
-                <span style={{ flex: 1 }}>{loadError}</span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  No pudimos comprobar tu sesión por un problema de conexión. Si ya ingresaste, no la perdiste.
+                </span>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => void checkSession()}>
+                  <RefreshCw size={15} aria-hidden="true" />
+                  Reintentar
+                </button>
+              </div>
+            )}
+            {/* Foros carga y muestra sus propios errores: aquí se evita el aviso duplicado. */}
+            {loadError && view !== 'forum' && (
+              <div className="error-banner" role="alert">
+                <WifiOff size={18} aria-hidden="true" />
+                <span style={{ flex: 1, minWidth: 0 }}>{loadError}</span>
                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => void reload()}>
                   <RefreshCw size={15} aria-hidden="true" />
                   Reintentar
                 </button>
               </div>
             )}
-            {sessionChecked && !me && view === 'feed' && (
+            {session === 'ready' && !me && view === 'feed' && (
               <section className="welcome-banner" aria-label="Bienvenida">
                 <div>
                   <p className="welcome-title">Bienvenido a la comunidad del sector eléctrico de la FET</p>
@@ -545,6 +680,8 @@ export default function App() {
           <AdsPanel
             ads={ads}
             variant="rail"
+            loading={loading}
+            loadError={loadError}
             meId={me?.id}
             onMessage={openDM}
             onAdvertise={() => openComposer('ad')}
@@ -584,14 +721,9 @@ export default function App() {
 
       <div ref={announcerRef} aria-live="polite" aria-atomic="true" className="sr-only" />
       <div aria-live="polite" aria-atomic="true" className="sr-only">
-        {toast ?? ''}
+        {toast ? `${TOAST_PREFIX[toast.kind]}${toast.text}` : ''}
       </div>
-      {toast && (
-        <div className="toast" aria-hidden="true">
-          <CheckCircle2 size={18} />
-          {toast}
-        </div>
-      )}
+      {toast && <ToastView toast={toast} inChat={isChat} />}
     </>
   );
 }

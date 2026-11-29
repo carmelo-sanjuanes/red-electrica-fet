@@ -31,7 +31,8 @@ describe('DictationButton', () => {
     expect(btn).toHaveAttribute('aria-pressed', 'false');
 
     await user.click(btn);
-    const stopBtn = screen.getByRole('button', { name: 'Detener dictado el campo' });
+    // Mismo nombre; el estado lo da aria-pressed (un solo patrón de botón conmutable).
+    const stopBtn = screen.getByRole('button', { name: 'Dictar por voz el campo' });
     expect(stopBtn).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText(/Grabando…/)).toBeInTheDocument();
 
@@ -39,6 +40,8 @@ describe('DictationButton', () => {
     await user.click(stopBtn);
 
     expect(screen.getByLabelText('Campo')).toHaveValue('Ya escrito la puesta a tierra');
+    // El foco sigue en el botón al detener y procesar (no cae a <body>).
+    expect(stopBtn).toHaveFocus();
     expect(screen.getByText('Transcripción lista')).toBeInTheDocument();
   });
 

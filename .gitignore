@@ -1,0 +1,30 @@
+# Dependencias y compilados
+node_modules/
+dist/
+
+# Datos locales (SQLite / JSON de desarrollo)
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+*.db-journal
+
+# Variables de entorno (nunca subir secretos)
+.env
+.env.*
+!.env.example
+
+# Pruebas y reportes
+coverage/
+playwright-report/
+test-results/
+blob-report/
+.vitest-cache/
+
+# Editor / sistema
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/*
+!.vscode/extensions.json

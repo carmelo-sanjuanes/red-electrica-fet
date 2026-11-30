@@ -1,17 +1,66 @@
 import { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Expand, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Expand, FileText, X } from 'lucide-react';
 import type { PostMedia } from '../../types/community';
 import { useModalDialog } from '../shell/useModalDialog';
-import { embedUrl } from './mediaUtils';
+import { dataUrlToObjectUrl, embedUrl, fileExtension, formatSize } from './mediaUtils';
 import './media.css';
 
 type Image = Extract<PostMedia, { kind: 'image' }>;
+type Doc = Extract<PostMedia, { kind: 'file' }>;
 
-/** Fotos (galería con portada), videos subidos y videos de YouTube/Vimeo de una publicación. */
+/** Abre (PDF) o descarga el documento a partir de su data: URL, con un enlace blob: temporal. */
+function openDocument(doc: Doc, download: boolean) {
+  const url = dataUrlToObjectUrl(doc.src);
+  const a = document.createElement('a');
+  a.href = url;
+  if (download) a.download = doc.name;
+  else {
+    a.target = '_blank';
+    a.rel = 'noopener';
+  }
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+function DocumentList({ docs }: { docs: Doc[] }) {
+  return (
+    <ul className="media-docs" aria-label="Documentos adjuntos">
+      {docs.map((d, i) => {
+        const ext = fileExtension(d.name);
+        return (
+          <li key={i} className="media-doc">
+            <span className={`media-doc-icon ext-${ext}`} aria-hidden="true">
+              <FileText size={20} />
+              <span>{ext.toUpperCase()}</span>
+            </span>
+            <span className="media-doc-info">
+              <span className="media-doc-name">{d.name}</span>
+              {d.size !== undefined && <span className="media-doc-size">{formatSize(d.size)}</span>}
+            </span>
+            {ext === 'pdf' && (
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => openDocument(d, false)}>
+                Ver<span className="sr-only"> {d.name}</span>
+              </button>
+            )}
+            <button type="button" className="btn btn-soft btn-sm" onClick={() => openDocument(d, true)}>
+              <Download size={16} aria-hidden="true" />
+              Descargar<span className="sr-only"> {d.name}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Fotos (galería con portada), videos, videos de YouTube/Vimeo y documentos de una publicación. */
 export default function PostMediaView({ media, title }: { media: PostMedia[]; title: string }) {
   const [viewing, setViewing] = useState<number | null>(null);
   const images = media.filter((m): m is Image => m.kind === 'image');
-  const videos = media.filter((m) => m.kind !== 'image');
+  const docs = media.filter((m): m is Doc => m.kind === 'file');
+  const videos = media.filter((m) => m.kind !== 'image' && m.kind !== 'file');
   if (media.length === 0) return null;
 
   const shown = images.slice(0, 4);
@@ -70,6 +119,8 @@ export default function PostMediaView({ media, title }: { media: PostMedia[]; ti
           </div>
         ) : null,
       )}
+
+      {docs.length > 0 && <DocumentList docs={docs} />}
 
       {viewing !== null && images[viewing] && (
         <Lightbox images={images} index={viewing} onIndex={setViewing} onClose={() => setViewing(null)} />

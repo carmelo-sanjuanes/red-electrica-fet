@@ -64,3 +64,33 @@ describe('publicaciones con fotos y videos', () => {
     expect(res.status).toBe(413);
   });
 });
+
+describe('publicaciones con documentos', () => {
+  const PDF = 'data:application/pdf;base64,JVBERi0xLjQK';
+  it('guarda y devuelve un PDF y un Excel con su nombre', async () => {
+    const media = [
+      { kind: 'file', src: PDF, name: 'Memoria de cálculo.pdf', size: 9 },
+      {
+        kind: 'file',
+        src: 'data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,UEsDBA==',
+        name: 'cuadro de cargas.xlsx',
+      },
+    ];
+    const res = await agent.post('/api/posts').send({ title: 'Con documentos', body: 'Texto', media });
+    expect(res.status).toBe(201);
+    expect(res.body.media).toEqual(media);
+  });
+
+  it('rechaza tipos peligrosos, nombres con rutas y extensiones no permitidas', async () => {
+    const bad = [
+      { kind: 'file', src: 'data:text/html;base64,PGI+', name: 'x.html' },
+      { kind: 'file', src: PDF, name: '../../etc/passwd.pdf' },
+      { kind: 'file', src: PDF, name: 'programa.exe' },
+      { kind: 'file', src: PDF },
+    ];
+    for (const m of bad) {
+      const res = await agent.post('/api/posts').send({ title: 'Malo', body: 'Texto', media: [m] });
+      expect(res.status).toBe(400);
+    }
+  });
+});

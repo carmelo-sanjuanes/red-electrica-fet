@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeMedia, embedUrl, parseMediaAnswer, parseVideoLink } from './mediaUtils';
+import { cleanFileName, describeMedia, formatSize, embedUrl, parseMediaAnswer, parseVideoLink } from './mediaUtils';
 
 describe('parseVideoLink', () => {
   it('reconoce enlaces de YouTube', () => {
@@ -30,8 +30,20 @@ describe('embedUrl', () => {
 });
 
 describe('describeMedia y parseMediaAnswer', () => {
+  it('resume documentos', () => {
+    expect(
+      describeMedia([
+        { kind: 'image', src: 'data:image/png;base64,AA' },
+        { kind: 'youtube', id: 'dQw4w9WgXcQ' },
+        { kind: 'file', src: 'data:application/pdf;base64,AA', name: 'a.pdf' },
+      ]),
+    ).toBe('1 foto, 1 video y 1 documento');
+    expect(cleanFileName('C:/x/plano<1>.pdf')).toBe('C__x_plano_1_.pdf');
+    expect(formatSize(2_500_000)).toBe('2,4 MB');
+  });
+
   it('resume fotos y videos', () => {
-    expect(describeMedia([])).toBe('Sin fotos ni videos');
+    expect(describeMedia([])).toBe('Sin fotos, videos ni documentos');
     expect(
       describeMedia([
         { kind: 'image', src: 'data:image/jpeg;base64,AA==' },

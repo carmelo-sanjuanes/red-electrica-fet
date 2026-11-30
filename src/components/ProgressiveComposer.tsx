@@ -177,11 +177,11 @@ const FLOWS: Record<ComposerKind, Question[]> = {
     },
     {
       key: 'media',
-      question: '¿Quieres agregar fotos o videos?',
+      question: '¿Quieres agregar fotos, videos o documentos?',
       hint: 'Fotos, imágenes, gráficos o un video. La primera foto será la portada.',
       type: 'media',
       optional: true,
-      label: 'Fotos y videos',
+      label: 'Fotos, videos y documentos',
     },
     {
       key: 'tags',

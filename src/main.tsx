@@ -10,6 +10,7 @@ import '@fontsource/inter/700.css';
 import '@fontsource/plus-jakarta-sans/600.css';
 import '@fontsource/plus-jakarta-sans/700.css';
 import './styles/theme.css';
+import './styles/energia.css';
 
 // Tema, tamaño de texto y movimiento se aplican en <html> ANTES del primer render (sin destello).
 // La CSP (script-src 'self') no permite scripts en línea en index.html: por eso se hace aquí, al inicio del módulo.

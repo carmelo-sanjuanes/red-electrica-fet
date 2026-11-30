@@ -24,9 +24,9 @@ export default function PrivacyNotice({ id = 'aviso-privacidad', headingLevel = 
         <strong>Borrador pendiente de revisión jurídica</strong> (versión {PRIVACY_NOTICE_VERSION}).
       </p>
       <p>
-        <strong>Responsable:</strong> {ORGANIZER.company}, representada por {ORGANIZER.lead}, que administra la
-        Comunidad Eléctrica FET, una iniciativa independiente para estudiantes, egresados y profesionales del sector
-        eléctrico.
+        <strong>Responsable:</strong> {ORGANIZER.company}, NIT {ORGANIZER.nit}, representada por {ORGANIZER.lead}, que
+        administra la Comunidad Eléctrica FET, una iniciativa independiente para estudiantes, egresados y profesionales
+        del sector eléctrico.
       </p>
       <p>
         <strong>No es un sitio oficial:</strong> la Comunidad Eléctrica FET no pertenece a la Fundación Escuela

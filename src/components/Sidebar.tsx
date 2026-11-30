@@ -1,6 +1,7 @@
 import {
   BookOpen,
   Briefcase,
+  Calculator,
   Megaphone,
   MessageCircle,
   MessagesSquare,
@@ -34,6 +35,7 @@ export const NAV_ITEMS: NavEntry[] = [
   { id: 'marketplace', label: 'Empleos, oferta y demanda', short: 'Empleos', icon: Briefcase },
   { id: 'courses', label: 'Cursos y formación', short: 'Cursos', icon: BookOpen },
   { id: 'directory', label: 'Directorio de miembros', short: 'Personas', icon: Users },
+  { id: 'tools', label: 'Herramientas y calculadoras', short: 'Herramientas', icon: Calculator },
   { id: 'ads', label: 'Aliados', short: 'Aliados', icon: Megaphone },
 ];
 
@@ -134,13 +136,24 @@ export default function Sidebar({ view, onNavigate, onCompose, me, checkingSessi
   );
 }
 
-type MobileTopbarProps = ShellAccountProps & { onCompose: () => void };
+type MobileTopbarProps = ShellAccountProps & { onCompose: () => void; onNavigate: (view: ViewId) => void };
 
-export function MobileTopbar({ me, checkingSession, onCompose, ...account }: MobileTopbarProps) {
+export function MobileTopbar({ me, checkingSession, onCompose, onNavigate, ...account }: MobileTopbarProps) {
   return (
     <header className="mobile-topbar">
       <Brand />
       <div className="row" style={{ gap: 8 }}>
+        <a
+          className="icon-btn"
+          href={`#/${VIEW_SLUG.tools}`}
+          onClick={(event) => {
+            event.preventDefault();
+            onNavigate('tools');
+          }}
+        >
+          <Calculator size={20} aria-hidden="true" />
+          <span className="sr-only">Herramientas y calculadoras</span>
+        </a>
         <button type="button" className="icon-btn" onClick={onCompose}>
           <PenLine size={20} aria-hidden="true" />
           <span className="sr-only">Publicar algo</span>
@@ -159,7 +172,8 @@ interface MobileNavProps {
 export function MobileNav({ view, onNavigate }: MobileNavProps) {
   return (
     <nav className="mobile-nav" aria-label="Navegación principal">
-      {NAV_ITEMS.map((item) => (
+      {/* Herramientas va en la barra superior: ocho botones no caben a 320 px. */}
+      {NAV_ITEMS.filter((item) => item.id !== 'tools').map((item) => (
         <NavLink
           key={item.id}
           item={item}

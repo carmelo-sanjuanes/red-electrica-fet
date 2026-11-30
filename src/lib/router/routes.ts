@@ -1,6 +1,6 @@
 // Rutas de la SPA con hash (#/inicio, #/foros/<id>, …). Funciones puras: fáciles de probar.
 
-export type ViewId = 'feed' | 'forum' | 'chat' | 'marketplace' | 'courses' | 'directory' | 'ads';
+export type ViewId = 'feed' | 'forum' | 'chat' | 'marketplace' | 'courses' | 'directory' | 'tools' | 'ads';
 
 export interface Route {
   view: ViewId;
@@ -16,6 +16,7 @@ export const VIEW_SLUG: Record<ViewId, string> = {
   marketplace: 'bolsa',
   courses: 'cursos',
   directory: 'directorio',
+  tools: 'herramientas',
   ads: 'patrocinados',
 };
 
@@ -27,6 +28,7 @@ export const VIEW_TITLE: Record<ViewId, string> = {
   marketplace: 'Empleos, oferta y demanda',
   courses: 'Cursos y formación',
   directory: 'Directorio de miembros',
+  tools: 'Herramientas y calculadoras',
   ads: 'Aliados patrocinados',
 };
 

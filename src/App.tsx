@@ -654,6 +654,12 @@ export default function App() {
                 </button>
               </div>
             )}
+            {import.meta.env.VITE_DEMO === '1' && (
+              <p className="demo-notice" role="note">
+                <strong>Versión de prueba:</strong> lo que publiques se guarda solo en este navegador y nadie más lo ve
+                todavía.
+              </p>
+            )}
             {session === 'ready' && !me && view === 'feed' && (
               <section className="welcome-banner" aria-label="Bienvenida">
                 <div>

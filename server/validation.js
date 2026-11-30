@@ -323,17 +323,32 @@ export const messagesQuerySchema = z.object({
 
 // ---- Empleos ----
 
-export const createJobSchema = z.object({
-  kind: oneOf('El tipo', JOB_KINDS),
-  title: text('El título', LIMITS.title),
-  company: optionalText('La empresa', LIMITS.short),
-  description: text('La descripción', LIMITS.body),
-  location: optionalText('La ubicación', LIMITS.short),
-  modality: optionalOneOf('La modalidad', JOB_MODALITIES).default('presencial'),
-  compensation: optionalText('La compensación', LIMITS.short),
-  tags: tags(),
-  deadline: isoDate('La fecha límite'),
-});
+/**
+ * Fraude típico de empleo: pedir dinero al candidato (consignar, Nequi, Daviplata, «pago por
+ * exámenes, curso, uniforme o inscripción»). Solo se revisa en vacantes (kind = 'empleo'):
+ * en ofertas de servicios es normal mencionar medios de pago.
+ */
+export const JOB_SCAM_RE =
+  /\b(consign\w*|nequi|daviplata|transfi[eé]r\w*|giro\b|pago anticipado|cuota de (inscripci[oó]n|afiliaci[oó]n)|(pag(ar|o|ue|a)|cancelar|costo|valor)\s+(de(l| la| los)?|por( el| la| los)?)\s+(ex[aá]men(es)?|curso|capacitaci[oó]n|uniforme|dotaci[oó]n|kit|inscripci[oó]n|carn[eé]t|p[oó]liza|papeler[ií]a|tr[aá]mite))/i;
+export const JOB_SCAM_MESSAGE =
+  'Por seguridad, una vacante no puede pedir dinero a los candidatos (consignaciones, Nequi, Daviplata o pagos por exámenes, cursos, dotación o inscripción). Si es un servicio que vendes, publícalo como «Oferta».';
+
+export const createJobSchema = z
+  .object({
+    kind: oneOf('El tipo', JOB_KINDS),
+    title: text('El título', LIMITS.title),
+    company: optionalText('La empresa', LIMITS.short),
+    description: text('La descripción', LIMITS.body),
+    location: optionalText('La ubicación', LIMITS.short),
+    modality: optionalOneOf('La modalidad', JOB_MODALITIES).default('presencial'),
+    compensation: optionalText('La compensación', LIMITS.short),
+    tags: tags(),
+    deadline: isoDate('La fecha límite'),
+  })
+  .refine((j) => j.kind !== 'empleo' || !JOB_SCAM_RE.test([j.title, j.description, j.compensation ?? ''].join(' ')), {
+    message: JOB_SCAM_MESSAGE,
+    path: ['description'],
+  });
 
 // ---- Cursos ----
 

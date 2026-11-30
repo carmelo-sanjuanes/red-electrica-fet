@@ -11,6 +11,7 @@ import {
   Search,
   Users,
   Wifi,
+  ShieldAlert,
 } from 'lucide-react';
 import type { Job, JobKind, Member } from '../types/community';
 import Avatar from './Avatar';
@@ -278,6 +279,15 @@ export default function MarketplaceView({
           {composeLabel}
         </button>
       </header>
+
+      <p className="safety-note" role="note">
+        <ShieldAlert size={18} aria-hidden="true" />
+        <span>
+          <strong>Cuida tu dinero:</strong> ningún empleo serio te pide pagar por exámenes, cursos, dotación o
+          inscripción. La comunidad no verifica a las empresas que publican: confirma por los canales oficiales de la
+          empresa y reporta cualquier abuso.
+        </span>
+      </p>
 
       <div className="toolbar">
         <div className="segments" role="group" aria-label="Filtrar por tipo">

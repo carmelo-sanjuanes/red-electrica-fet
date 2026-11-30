@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" role="img" aria-label="Ilustración de un calendario 2027 con fechas marcadas y un birrete de grado">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#052e16"/><stop offset=".55" stop-color="#0b3b24"/><stop offset="1" stop-color="#166534"/></linearGradient>
+<radialGradient id="glow" cx=".8" cy=".15" r=".6"><stop offset="0" stop-color="#facc15" stop-opacity=".35"/><stop offset="1" stop-color="#facc15" stop-opacity="0"/></radialGradient>
+<linearGradient id="page" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e8f5ec"/></linearGradient>
+<filter id="sh" x="-10%" y="-10%" width="130%" height="140%"><feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#000" flood-opacity=".35"/></filter>
+</defs>
+<rect width="960" height="480" fill="url(#bg)"/>
+<rect width="960" height="480" fill="url(#glow)"/>
+<g opacity=".12" stroke="#facc15" stroke-width="2" fill="none">
+<path d="M0 400 C120 360 200 440 320 400 S520 360 640 400 S840 440 960 400"/>
+<path d="M0 420 C120 380 200 460 320 420 S520 380 640 420 S840 460 960 420"/>
+<path d="M0 440 C120 400 200 480 320 440 S520 400 640 440 S840 480 960 440"/>
+</g>
+<!-- hoja de calendario trasera -->
+<g transform="translate(330 70) rotate(6)" filter="url(#sh)"><rect width="330" height="330" rx="22" fill="#d1fae5"/></g>
+<!-- hoja principal -->
+<g transform="translate(290 60)" filter="url(#sh)">
+<rect width="340" height="350" rx="22" fill="url(#page)"/>
+<path d="M0 22 a22 22 0 0 1 22 -22 h296 a22 22 0 0 1 22 22 v58 h-340z" fill="#15803d"/>
+<text x="170" y="52" text-anchor="middle" font-family="Plus Jakarta Sans, Inter, Arial, sans-serif" font-size="30" font-weight="800" fill="#ffffff" letter-spacing="2">2027</text>
+<text x="170" y="73" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="600" fill="#bbf7d0" letter-spacing="3">CALENDARIO ACADÉMICO</text>
+<g fill="#ffffff" stroke="#0b3b24" stroke-width="3"><rect x="70" y="-14" width="16" height="34" rx="8"/><rect x="254" y="-14" width="16" height="34" rx="8"/></g>
+<g font-family="Inter, Arial, sans-serif" font-size="12" font-weight="700" fill="#5f7567" text-anchor="middle">
+<text x="40" y="110">L</text><text x="84" y="110">M</text><text x="128" y="110">M</text><text x="172" y="110">J</text><text x="216" y="110">V</text><text x="260" y="110">S</text><text x="304" y="110">D</text></g>
+<g font-family="Inter, Arial, sans-serif" font-size="15" font-weight="600" fill="#0f2419" text-anchor="middle">
+<text x="40" y="146">1</text><text x="84" y="146">2</text><text x="128" y="146">3</text><text x="172" y="146">4</text><text x="216" y="146">5</text><text x="260" y="146">6</text><text x="304" y="146">7</text>
+<text x="40" y="190">8</text><text x="84" y="190">9</text><text x="128" y="190">10</text><text x="172" y="190">11</text><text x="216" y="190">12</text><text x="260" y="190">13</text><text x="304" y="190">14</text>
+<text x="40" y="234">15</text><text x="84" y="234">16</text><text x="128" y="234">17</text><text x="172" y="234">18</text><text x="216" y="234">19</text><text x="260" y="234">20</text><text x="304" y="234">21</text>
+<text x="40" y="278">22</text><text x="84" y="278">23</text><text x="128" y="278">24</text><text x="172" y="278">25</text><text x="216" y="278">26</text><text x="260" y="278">27</text><text x="304" y="278">28</text></g>
+<circle cx="40" cy="185" r="19" fill="#facc15"/><text x="40" y="190" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="800" fill="#0b3b24">8</text>
+<circle cx="216" cy="141" r="19" fill="none" stroke="#15803d" stroke-width="3"/>
+<rect x="104" y="214" width="136" height="30" rx="15" fill="#15803d" opacity=".16"/>
+<path d="M28 306 h284" stroke="#dfe9e2" stroke-width="2"/>
+<g font-family="Inter, Arial, sans-serif" font-size="12" font-weight="600"><circle cx="40" cy="328" r="6" fill="#facc15"/><text x="54" y="332" fill="#3f5547">Inicio de clases</text><circle cx="172" cy="328" r="6" fill="#15803d"/><text x="186" y="332" fill="#3f5547">Inducción</text></g>
+</g>
+<!-- birrete -->
+<g transform="translate(640 250) rotate(-10)" filter="url(#sh)">
+<path d="M0 40 L90 0 L180 40 L90 80 Z" fill="#111827"/>
+<path d="M40 58 v38 c0 16 100 16 100 0 v-38 l-50 22z" fill="#1f2937"/>
+<path d="M90 40 L150 62 v44" stroke="#facc15" stroke-width="4" fill="none"/>
+<circle cx="150" cy="112" r="9" fill="#facc15"/>
+<circle cx="90" cy="40" r="6" fill="#facc15"/>
+</g>
+<!-- rayo -->
+<path d="M175 120 l-48 78 h34 l-14 64 58 -88 h-34 l16 -54z" fill="#facc15" stroke="#0b3b24" stroke-width="3" stroke-linejoin="round" opacity=".95"/>
+</svg>

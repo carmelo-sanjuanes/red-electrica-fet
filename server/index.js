@@ -1,6 +1,7 @@
 // Punto de entrada: arranca la API de Comunidad Eléctrica FET.
 // Variables: PORT (3001), DB_PATH (server/data/red-electrica.sqlite), DIST_DIR (dist/),
-// NODE_ENV=production, TRUST_PROXY, ALLOWED_ORIGINS (separados por comas), LOG=0 para silenciar.
+// NODE_ENV=production, TRUST_PROXY, ALLOWED_ORIGINS (separados por comas), LOG=0 para silenciar,
+// EXAMPLE_DATA=1 para cargar los datos de ejemplo de server/data/db.json (por defecto arranca vacía).
 import { createApp, DEFAULT_DB_PATH, DEFAULT_DIST_DIR } from './app.js';
 
 const PORT = Number(process.env.PORT) || 3001;
@@ -16,6 +17,7 @@ const app = createApp({
   dbPath: process.env.DB_PATH || DEFAULT_DB_PATH,
   distDir: process.env.DIST_DIR || DEFAULT_DIST_DIR,
   isProd,
+  seed: process.env.EXAMPLE_DATA === '1',
   log: process.env.LOG !== '0',
   trustProxy,
   allowedOrigins: (process.env.ALLOWED_ORIGINS ?? '')

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { createSessionStore, sessionMiddleware } from './auth.js';
 import { openDatabase } from './db.js';
 import { seedIfEmpty } from './seed.js';
+import { seedStarter } from './starter.js';
 import {
   loginLimiter,
   registerLimiter,
@@ -57,6 +58,7 @@ export function createApp(options = {}) {
 
   const db = openDatabase(dbPath);
   if (seed) seedIfEmpty(db, seedPath, { demoPasswords: demoAccounts });
+  else seedStarter(db);
   const sessions = createSessionStore(db);
   const ctx = {
     db,

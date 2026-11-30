@@ -40,9 +40,14 @@ cp .env.example .env
 npm run dev       # API en http://localhost:3001 y cliente Vite en http://localhost:5173 (proxy /api)
 ```
 
-### Usuarios demo
+### Datos de ejemplo (opcional)
 
-La base semilla incluye miembros de ejemplo de cada rol (estudiante, egresado, docente, empresa, contratista), por
+Por defecto la app arranca **vacía**: sin miembros, publicaciones, empleos ni cursos (solo los canales del chat).
+Si ya tenías una base con ejemplos, borra `server/data/red-electrica.sqlite` y vuelve a arrancar.
+Para cargar los datos de ejemplo (útil para probar), arranca con `EXAMPLE_DATA=1`
+(en PowerShell: `$env:EXAMPLE_DATA="1"; npm run dev`). Las pruebas e2e los usan siempre.
+
+La base de ejemplo incluye miembros de ejemplo de cada rol (estudiante, egresado, docente, empresa, contratista), por
 ejemplo `carmelo.ruiz@fet.edu.co` (estudiante) o `cmendoza@fet.edu.co` (docente). Todos los miembros semilla usan la
 contraseña demo **`FET-demo-2026`**. Es solo para desarrollo: nunca la uses en un despliegue público.
 
@@ -125,6 +130,7 @@ NODE_ENV=production PORT=3001 DB_PATH=/var/lib/rfet/rfet.sqlite TRUST_PROXY=1 np
 | `DB_PATH`       | Ruta del archivo SQLite (fuera del repositorio, con copias de respaldo) | ver `.env.example` |
 | `NODE_ENV`      | `production` activa los ajustes de seguridad y sirve `dist/`            | `development`      |
 | `TRUST_PROXY`   | Saltos de proxy confiables (p. ej. `1` detrás de Nginx); nunca `true`   | sin definir        |
+| `EXAMPLE_DATA`  | `1` carga los datos de ejemplo de `server/data/db.json` si la base está vacía | sin definir   |
 | `DEMO_ACCOUNTS` | `1` habilita la contraseña demo de los miembros semilla en producción   | sin definir        |
 
 En producción la cookie de sesión lleva `Secure` y se envía HSTS automáticamente. `npm start` lee `.env` si existe.

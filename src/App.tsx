@@ -596,6 +596,7 @@ export default function App() {
           onDelete={deletePost}
           onMessage={openDM}
           onRequireAuth={onRequireAuth}
+          onNavigate={navigate}
         />
       );
   }

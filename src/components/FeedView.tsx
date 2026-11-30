@@ -8,6 +8,8 @@ import { POST_CATEGORY_BADGE, POST_CATEGORY_LABEL, ROLE_LABEL, memberMap, timeAg
 import DictationButton from './voice/DictationButton';
 import ReadAloudButton from './voice/ReadAloudButton';
 import { appendDictation } from '../lib/voice/glossary';
+import type { ViewId } from '../lib/router/routes';
+import { WelcomeGuide } from './welcome/WelcomeGuide';
 import '../styles/features.css';
 import PostMediaView from './media/PostMediaView';
 
@@ -27,6 +29,8 @@ interface FeedViewProps {
   onDelete?: (postId: string) => void;
   /** Abre el diálogo de ingreso. */
   onRequireAuth?: () => void;
+  /** Cambia de sección (accesos de la guía de bienvenida). */
+  onNavigate?: (view: ViewId) => void;
 }
 
 const COMMENT_MAX = 2000;
@@ -244,6 +248,7 @@ export default function FeedView({
   onDelete,
   onRequireAuth,
   loadError,
+  onNavigate,
 }: FeedViewProps) {
   const [filter, setFilter] = useState<Filter>('todo');
   const byId = useMemo(() => memberMap(members), [members]);
@@ -313,7 +318,10 @@ export default function FeedView({
             <div className="skeleton" />
           </>
         )}
-        {!loading && !failed && visible.length === 0 && (
+        {!busyLoading && !failed && filter === 'todo' && (
+          <WelcomeGuide onCompose={onCompose} onNavigate={onNavigate} />
+        )}
+        {!loading && !failed && filter !== 'todo' && visible.length === 0 && (
           <div className="empty">
             <Newspaper size={36} aria-hidden="true" />
             <p>Todavía no hay publicaciones en este tema.</p>

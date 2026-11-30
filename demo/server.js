@@ -8,6 +8,7 @@ import Database, { setSqlJs, setWriteListener } from './shims/better-sqlite3.js'
 import { Router } from './shims/express.js';
 import { createSessionStore, sessionMiddleware, SESSION_COOKIE } from '../server/auth.js';
 import { migrate } from '../server/db.js';
+import { seedStarter } from '../server/starter.js';
 import { HttpError } from '../server/util.js';
 import { authRoutes } from '../server/routes/auth.js';
 import { memberRoutes, postRoutes } from '../server/routes/community.js';
@@ -83,24 +84,6 @@ function scheduleSave(db) {
   saveTimer = setTimeout(() => saveDb(db.serialize()), 400);
 }
 
-/**
- * La versión publicada arranca sin datos de ejemplo: ni miembros, ni publicaciones, ni empleos,
- * cursos, anuncios o hilos inventados. Solo se crean los canales temáticos del chat (son parte
- * de la estructura de la comunidad, no contenido). Cada visitante crea su propia cuenta.
- */
-const CHANNELS = [
-  ['general-fet', 'Anuncios y conversación general de la comunidad FET.', 'hash'],
-  ['retie-y-diseno', 'Dudas de RETIE, NTC 2050, diseño y legalización de instalaciones.', 'zap'],
-  ['semilleros-e-investigacion', 'Proyectos de semilleros, opciones de grado y publicaciones.', 'flask-conical'],
-  ['oportunidades-regionales', 'Empleo, prácticas, contratos y proveedores en el sur del país.', 'briefcase'],
-];
-
-function seedChannels(db) {
-  if (db.prepare('SELECT COUNT(*) FROM channels').pluck().get() > 0) return;
-  const insert = db.prepare('INSERT INTO channels (id, name, description, icon, position) VALUES (?, ?, ?, ?, ?)');
-  db.transaction(() => CHANNELS.forEach(([id, description, icon], i) => insert.run(id, id, description, icon, i)))();
-}
-
 const passThrough = (_req, _res, next) => next();
 
 async function boot() {
@@ -118,7 +101,7 @@ async function boot() {
     db.pragma('foreign_keys = ON');
     migrate(db);
   }
-  seedChannels(db);
+  seedStarter(db);
   setWriteListener(scheduleSave);
   scheduleSave(db);
 

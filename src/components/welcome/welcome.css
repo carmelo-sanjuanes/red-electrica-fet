@@ -2,9 +2,9 @@
   margin: 12px 0 4px;
   border-radius: var(--radius);
   overflow: hidden;
-  max-width: 560px;
+  max-width: 100%;
 }
-.welcome-art svg {
+.welcome-art img {
   display: block;
   width: 100%;
   height: auto;
@@ -14,66 +14,4 @@
 }
 .welcome-avatar {
   background: var(--navy);
-}
-.welcome-art .w-bg {
-  fill: var(--blue-softer);
-}
-.welcome-art .w-card {
-  fill: var(--white);
-  stroke: var(--border);
-  stroke-width: 2;
-}
-.welcome-art .w-dark {
-  fill: var(--navy);
-}
-.welcome-art .w-sun {
-  fill: #facc15;
-}
-.welcome-art .w-hill {
-  fill: var(--blue);
-}
-.welcome-art .w-play {
-  fill: #facc15;
-}
-.welcome-art .w-bar1 {
-  fill: var(--blue);
-}
-.welcome-art .w-bar2 {
-  fill: #facc15;
-}
-.welcome-art .w-bolt {
-  fill: #facc15;
-  stroke: var(--navy);
-  stroke-width: 1.5;
-  stroke-linejoin: round;
-}
-.welcome-art .w-line {
-  fill: var(--border-strong);
-  opacity: 0.5;
-}
-.welcome-art .w-line-l {
-  fill: #ffffff;
-  opacity: 0.75;
-}
-.welcome-art .w-q {
-  fill: var(--blue);
-  font: 700 30px var(--font-display);
-}
-.welcome-art .w-check {
-  fill: none;
-  stroke: var(--navy);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.welcome-art .w-handle {
-  fill: none;
-  stroke: var(--navy);
-  stroke-width: 5;
-}
-.welcome-art .w-band {
-  fill: #facc15;
-}
-.welcome-art .w-ribbon {
-  fill: var(--blue);
 }

@@ -4,14 +4,33 @@ import { groupBy, parseJsonArray, placeholders } from './util.js';
 // ---- Miembros ----
 
 /** Miembro público. El correo solo se incluye para el propio usuario (viewerId). */
+const LOWER_WORDS = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'e', 'van', 'von']);
+
+/**
+ * Presenta nombres escritos todo en MAYÚSCULAS o todo en minúsculas con mayúscula inicial
+ * («CARMELO SANJUANES» → «Carmelo Sanjuanes»). Si la persona ya mezcló mayúsculas y minúsculas
+ * (siglas como «INGELEC GROUP SAS» dentro de un texto normal), se respeta tal cual.
+ */
+export function niceCase(text) {
+  if (!text) return text;
+  const hasLower = /\p{Ll}/u.test(text);
+  const hasUpper = /\p{Lu}/u.test(text);
+  if (hasLower && hasUpper) return text;
+  return text
+    .toLocaleLowerCase('es-CO')
+    .split(/(\s+)/)
+    .map((w, i) => (i > 0 && LOWER_WORDS.has(w) ? w : w.replace(/^\p{Ll}/u, (c) => c.toLocaleUpperCase('es-CO'))))
+    .join('');
+}
+
 export function serializeMember(row, viewerId) {
   if (!row) return null;
   const m = {
     id: row.id,
-    name: row.name,
+    name: niceCase(row.name),
     role: row.role,
     headline: row.headline,
-    location: row.location,
+    location: niceCase(row.location),
     bio: row.bio,
     skills: parseJsonArray(row.skills),
     color: row.color,
@@ -20,7 +39,7 @@ export function serializeMember(row, viewerId) {
     isVerified: Boolean(row.is_verified),
     joinedAt: row.joined_at,
   };
-  if (row.organization) m.organization = row.organization;
+  if (row.organization) m.organization = niceCase(row.organization);
   if (viewerId && viewerId === row.id) m.email = row.email;
   return m;
 }

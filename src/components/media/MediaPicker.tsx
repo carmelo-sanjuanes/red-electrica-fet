@@ -1,14 +1,18 @@
 import { useId, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
-import { Film, ImagePlus, Link2, PlayCircle, X } from 'lucide-react';
+import { FileText, Film, ImagePlus, Link2, PlayCircle, X } from 'lucide-react';
 import type { PostMedia } from '../../types/community';
 import {
+  DOCUMENT_ACCEPT,
+  MAX_FILE_BYTES,
   MAX_MEDIA_ITEMS,
   MAX_VIDEO_BYTES,
   compressImage,
   describeMedia,
+  formatSize,
   parseVideoLink,
   readAsDataUrl,
+  readDocument,
 } from './mediaUtils';
 import './media.css';
 
@@ -17,11 +21,12 @@ interface MediaPickerProps {
   onChange: (items: PostMedia[]) => void;
 }
 
-/** Agrega fotos (se comprimen en el navegador), un video corto o un enlace de YouTube/Vimeo. */
+/** Agrega fotos (se comprimen en el navegador), un video corto, documentos o un enlace de YouTube/Vimeo. */
 export default function MediaPicker({ value, onChange }: MediaPickerProps) {
   const uid = useId().replace(/[^\w-]/g, '');
   const photoRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLInputElement>(null);
+  const docRef = useRef<HTMLInputElement>(null);
   const [link, setLink] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -31,7 +36,7 @@ export default function MediaPicker({ value, onChange }: MediaPickerProps) {
     const files = Array.from(e.target.files ?? []);
     e.target.value = '';
     if (!files.length) return;
-    if (room <= 0) return setMessage(`Puedes agregar máximo ${MAX_MEDIA_ITEMS} fotos o videos.`);
+    if (room <= 0) return setMessage(`Puedes agregar máximo ${MAX_MEDIA_ITEMS} archivos.`);
     setBusy(true);
     setMessage('Preparando las fotos…');
     const added: PostMedia[] = [];
@@ -61,7 +66,7 @@ export default function MediaPicker({ value, onChange }: MediaPickerProps) {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    if (room <= 0) return setMessage(`Puedes agregar máximo ${MAX_MEDIA_ITEMS} fotos o videos.`);
+    if (room <= 0) return setMessage(`Puedes agregar máximo ${MAX_MEDIA_ITEMS} archivos.`);
     if (!/^video\/(mp4|webm)$/.test(file.type)) return setMessage('El video debe ser MP4 o WebM.');
     if (file.size > MAX_VIDEO_BYTES)
       return setMessage('El video pesa más de 15 MB. Súbelo a YouTube y pega aquí el enlace.');
@@ -77,10 +82,42 @@ export default function MediaPicker({ value, onChange }: MediaPickerProps) {
     }
   }
 
+  async function addDocuments(e: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    if (!files.length) return;
+    if (room <= 0) return setMessage(`Puedes agregar máximo ${MAX_MEDIA_ITEMS} archivos.`);
+    setBusy(true);
+    setMessage('Preparando los documentos…');
+    const added: PostMedia[] = [];
+    const problems: string[] = [];
+    for (const file of files.slice(0, room)) {
+      if (file.size > MAX_FILE_BYTES) {
+        problems.push(`${file.name} pesa más de 10 MB`);
+        continue;
+      }
+      try {
+        const doc = await readDocument(file);
+        if (doc) added.push(doc);
+        else problems.push(`${file.name} no es un tipo de documento permitido`);
+      } catch {
+        problems.push(`No pudimos leer ${file.name}`);
+      }
+    }
+    setBusy(false);
+    onChange([...value, ...added]);
+    const skipped = files.length > room ? ` Solo cabían ${room}.` : '';
+    setMessage(
+      problems.length
+        ? `${problems.join('. ')}.${skipped}`
+        : `${added.length === 1 ? 'Documento agregado' : `${added.length} documentos agregados`}.${skipped}`,
+    );
+  }
+
   function addLink() {
     const parsed = parseVideoLink(link);
     if (!parsed) return setMessage('Pega un enlace de YouTube o Vimeo, por ejemplo https://youtu.be/…');
-    if (room <= 0) return setMessage(`Puedes agregar máximo ${MAX_MEDIA_ITEMS} fotos o videos.`);
+    if (room <= 0) return setMessage(`Puedes agregar máximo ${MAX_MEDIA_ITEMS} archivos.`);
     onChange([...value, parsed]);
     setLink('');
     setMessage('Video enlazado.');
@@ -114,10 +151,30 @@ export default function MediaPicker({ value, onChange }: MediaPickerProps) {
           <Film size={18} aria-hidden="true" />
           Subir video corto
         </button>
+        <button
+          type="button"
+          className="btn btn-ghost"
+          disabled={busy || room <= 0}
+          onClick={() => docRef.current?.click()}
+        >
+          <FileText size={18} aria-hidden="true" />
+          Adjuntar documentos
+        </button>
         <input ref={photoRef} type="file" accept="image/*" multiple hidden onChange={addPhotos} tabIndex={-1} />
         <input ref={videoRef} type="file" accept="video/mp4,video/webm" hidden onChange={addVideo} tabIndex={-1} />
+        <input
+          ref={docRef}
+          type="file"
+          accept={DOCUMENT_ACCEPT}
+          multiple
+          hidden
+          onChange={addDocuments}
+          tabIndex={-1}
+        />
       </div>
-
+      <p className="media-hint">
+        Documentos: PDF, Word, Excel, PowerPoint, texto, CSV, ZIP o planos DWG/DXF, hasta 10 MB cada uno.
+      </p>
       <div className="media-link">
         <label htmlFor={`${uid}-link`} className="field-label">
           O pega un enlace de YouTube o Vimeo
@@ -150,12 +207,18 @@ export default function MediaPicker({ value, onChange }: MediaPickerProps) {
       </p>
 
       {value.length > 0 && (
-        <ul className="media-previews" aria-label="Fotos y videos agregados">
+        <ul className="media-previews" aria-label="Archivos agregados">
           {value.map((m, i) => (
             <li key={i} className="media-preview">
               <div className="media-thumb">
                 {m.kind === 'image' ? (
                   <img src={m.src} alt="" />
+                ) : m.kind === 'file' ? (
+                  <span className="media-thumb-embed media-thumb-file">
+                    <FileText size={26} aria-hidden="true" />
+                    <span className="media-file-name">{m.name}</span>
+                    <span>{formatSize(m.size)}</span>
+                  </span>
                 ) : m.kind === 'video' ? (
                   <video src={m.src} muted preload="metadata" aria-hidden="true" />
                 ) : (
@@ -168,7 +231,7 @@ export default function MediaPicker({ value, onChange }: MediaPickerProps) {
                 <button type="button" className="icon-btn media-remove" onClick={() => remove(i)}>
                   <X size={16} aria-hidden="true" />
                   <span className="sr-only">
-                    Quitar {m.kind === 'image' ? 'foto' : 'video'} {i + 1}
+                    Quitar {m.kind === 'image' ? 'foto' : m.kind === 'file' ? `documento ${m.name}` : 'video'} {i + 1}
                   </span>
                 </button>
               </div>

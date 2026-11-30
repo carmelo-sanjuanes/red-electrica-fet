@@ -284,3 +284,86 @@
     transition: none;
   }
 }
+
+/* ---- Documentos adjuntos ---- */
+.media-hint {
+  margin: 6px 0 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+.media-thumb-file {
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  text-align: center;
+  font-size: 0.75rem;
+}
+.media-file-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.media-docs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.media-doc {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  flex-wrap: wrap;
+}
+.media-doc-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 48px;
+  border-radius: 8px;
+  background: var(--blue-soft);
+  color: var(--blue-strong);
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.media-doc-icon.ext-pdf {
+  background: var(--rose-soft);
+  color: var(--rose);
+}
+.media-doc-icon.ext-xls,
+.media-doc-icon.ext-xlsx,
+.media-doc-icon.ext-csv {
+  background: var(--green-soft);
+  color: var(--green);
+}
+.media-doc-icon.ext-dwg,
+.media-doc-icon.ext-dxf,
+.media-doc-icon.ext-ppt,
+.media-doc-icon.ext-pptx {
+  background: var(--amber-soft);
+  color: var(--amber-strong);
+}
+.media-doc-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 160px;
+}
+.media-doc-name {
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.media-doc-size {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}

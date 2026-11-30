@@ -1,0 +1,296 @@
+/* ==========================================================================
+   Estilo «Energía»: barra lateral verde profundo, portada con degradado y acentos amarillos.
+   Se aplica a los temas claro, oscuro y sistema; el tema «Campo» (alto contraste) queda igual.
+   Contrastes: texto #f0fdf4 sobre #0b3b24 ≈ 13:1; #0b3b24 sobre #facc15 ≈ 9:1.
+   ========================================================================== */
+
+:root {
+  --energy-deep: #0b3b24;
+  --energy-mid: #0f5132;
+  --energy-bright: #15803d;
+  --energy-yellow: #facc15;
+  --energy-yellow-strong: #eab308;
+  --energy-ink: #f0fdf4;
+  --energy-ink-soft: #bbf7d0;
+}
+
+/* ---- Barra lateral ---- */
+:root:not([data-theme='campo']) .sidebar {
+  background:
+    radial-gradient(circle at 0% 0%, rgba(250, 204, 21, 0.12), transparent 40%),
+    linear-gradient(180deg, var(--energy-deep) 0%, var(--energy-mid) 100%);
+  border-right: 0;
+  color: var(--energy-ink);
+}
+:root:not([data-theme='campo']) .sidebar .brand-name,
+:root:not([data-theme='campo']) .sidebar .me-name {
+  color: #ffffff;
+}
+:root:not([data-theme='campo']) .sidebar .brand-tagline,
+:root:not([data-theme='campo']) .sidebar .nav-label,
+:root:not([data-theme='campo']) .sidebar .me-role,
+:root:not([data-theme='campo']) .sidebar .sidebar-disclaimer {
+  color: var(--energy-ink-soft);
+}
+:root:not([data-theme='campo']) .sidebar .nav-item {
+  color: var(--energy-ink);
+}
+:root:not([data-theme='campo']) .sidebar .nav-item:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+:root:not([data-theme='campo']) .sidebar .nav-item.active {
+  text-decoration: none;
+  background: var(--energy-yellow);
+  color: var(--energy-deep);
+  box-shadow: 0 8px 18px -10px rgba(250, 204, 21, 0.8);
+}
+:root:not([data-theme='campo']) .sidebar .nav-item.active::before {
+  background: var(--energy-yellow);
+}
+:root:not([data-theme='campo']) .sidebar .nav-item .nav-badge {
+  background: #ffffff;
+  color: var(--energy-deep);
+}
+:root:not([data-theme='campo']) .sidebar .btn-primary {
+  background: var(--energy-yellow);
+  color: var(--energy-deep);
+}
+:root:not([data-theme='campo']) .sidebar .btn-primary:hover:not(:disabled) {
+  background: #fde047;
+}
+:root:not([data-theme='campo']) .sidebar .sidebar-footer {
+  border-top-color: rgba(255, 255, 255, 0.18);
+}
+:root:not([data-theme='campo']) .sidebar .account-button {
+  color: var(--energy-ink);
+}
+:root:not([data-theme='campo']) .sidebar .account-button:hover,
+:root:not([data-theme='campo']) .sidebar .account-button[aria-expanded='true'] {
+  background: rgba(255, 255, 255, 0.1);
+}
+:root:not([data-theme='campo']) .sidebar :focus-visible {
+  outline-color: var(--energy-yellow);
+}
+
+/* ---- Barra superior del celular ---- */
+:root:not([data-theme='campo']) .mobile-topbar {
+  background: linear-gradient(90deg, var(--energy-deep), var(--energy-mid));
+  border-bottom: 0;
+}
+:root:not([data-theme='campo']) .mobile-topbar .brand-name {
+  color: #ffffff;
+}
+:root:not([data-theme='campo']) .mobile-topbar .icon-btn,
+:root:not([data-theme='campo']) .mobile-topbar .account-button,
+:root:not([data-theme='campo']) .mobile-topbar .btn {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.4);
+}
+:root:not([data-theme='campo']) .mobile-topbar .btn-primary {
+  background: var(--energy-yellow);
+  color: var(--energy-deep);
+}
+:root:not([data-theme='campo']) .mobile-topbar :focus-visible {
+  outline-color: var(--energy-yellow);
+}
+:root:not([data-theme='campo']) .mobile-topbar .brand-tagline {
+  color: var(--energy-ink-soft);
+}
+
+/* ---- Portada de bienvenida ---- */
+:root:not([data-theme='campo']) .welcome-banner {
+  background:
+    radial-gradient(circle at 88% 15%, rgba(250, 204, 21, 0.38), transparent 42%),
+    linear-gradient(120deg, var(--energy-deep) 0%, var(--energy-bright) 72%, #22a355 100%);
+  border: 0;
+  padding: 32px;
+  box-shadow: 0 24px 44px -24px rgba(11, 59, 36, 0.7);
+}
+:root:not([data-theme='campo']) .welcome-banner .welcome-title {
+  color: #ffffff;
+  font-size: calc(26px * var(--text-scale));
+  line-height: 1.2;
+}
+:root:not([data-theme='campo']) .welcome-banner .welcome-text {
+  color: var(--energy-ink);
+}
+:root:not([data-theme='campo']) .welcome-banner .btn {
+  background: var(--energy-yellow);
+  color: var(--energy-deep);
+  border-color: transparent;
+}
+:root:not([data-theme='campo']) .welcome-banner .btn + .btn {
+  background: transparent;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+}
+:root:not([data-theme='campo']) .welcome-banner :focus-visible {
+  outline-color: var(--energy-yellow);
+}
+
+/* ---- Encabezado de cada sección: franja con degradado ---- */
+:root:not([data-theme='campo']) .view-header {
+  position: relative;
+  overflow: hidden;
+  padding: 26px 28px;
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(circle at 92% 0%, rgba(250, 204, 21, 0.45), transparent 38%),
+    radial-gradient(circle at 70% 120%, rgba(74, 222, 128, 0.45), transparent 45%),
+    linear-gradient(115deg, #052e16 0%, var(--energy-deep) 35%, var(--energy-bright) 100%);
+  box-shadow: 0 24px 44px -26px rgba(11, 59, 36, 0.75);
+}
+:root:not([data-theme='campo']) .view-header::after {
+  /* rayo decorativo */
+  content: '';
+  position: absolute;
+  right: 18px;
+  bottom: -18px;
+  width: 120px;
+  height: 160px;
+  background: var(--energy-yellow);
+  opacity: 0.16;
+  clip-path: polygon(58% 0, 10% 58%, 44% 58%, 30% 100%, 92% 36%, 56% 36%);
+  pointer-events: none;
+}
+:root:not([data-theme='campo']) .view-header .view-eyebrow {
+  color: var(--energy-yellow);
+}
+:root:not([data-theme='campo']) .view-header .view-title {
+  color: #ffffff;
+  font-size: calc(34px * var(--text-scale));
+  letter-spacing: -0.02em;
+}
+:root:not([data-theme='campo']) .view-header .view-subtitle {
+  color: var(--energy-ink);
+}
+:root:not([data-theme='campo']) .view-header .btn-primary {
+  background: var(--energy-yellow);
+  color: var(--energy-deep);
+}
+:root:not([data-theme='campo']) .view-header .btn-primary:hover:not(:disabled) {
+  background: #fde047;
+}
+:root:not([data-theme='campo']) .view-header .btn:not(.btn-primary) {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.55);
+}
+:root:not([data-theme='campo']) .view-header :focus-visible {
+  outline-color: var(--energy-yellow);
+}
+
+/* ---- Botón principal con degradado ---- */
+:root:not([data-theme='campo']) main .btn-primary,
+:root:not([data-theme='campo']) .modal .btn-primary {
+  background: linear-gradient(135deg, #15803d 0%, #166534 100%);
+  color: #ffffff;
+  box-shadow: 0 10px 20px -12px rgba(21, 128, 61, 0.9);
+}
+
+/* ---- Tarjeta para publicar ---- */
+:root:not([data-theme='campo']) .compose-prompt {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--white), var(--white)) padding-box,
+    linear-gradient(120deg, var(--energy-bright), var(--energy-yellow)) border-box;
+}
+
+/* ---- Tarjetas de miembros: franja de portada ---- */
+:root:not([data-theme='campo']) .member-card {
+  position: relative;
+  overflow: hidden;
+  border-top: 0;
+  padding-top: 64px;
+}
+:root:not([data-theme='campo']) .member-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 52px;
+  background:
+    radial-gradient(circle at 85% 30%, rgba(250, 204, 21, 0.55), transparent 45%),
+    linear-gradient(110deg, var(--energy-deep), var(--energy-bright));
+}
+
+/* ---- Columna derecha ---- */
+:root:not([data-theme='campo']) .rail-note {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(250, 204, 21, 0.35), transparent 50%),
+    linear-gradient(150deg, var(--energy-deep), var(--energy-mid));
+  color: var(--energy-ink);
+}
+:root:not([data-theme='campo']) .rail-note *:not(.btn):not(.btn *) {
+  color: var(--energy-ink);
+}
+:root:not([data-theme='campo']) .rail-note :focus-visible {
+  outline-color: var(--energy-yellow);
+}
+:root:not([data-theme='campo']) .rail-note .btn {
+  background: var(--energy-yellow);
+  color: var(--energy-deep);
+  border-color: transparent;
+}
+:root:not([data-theme='campo']) .segment.active {
+  background: var(--energy-yellow);
+  color: var(--energy-deep);
+}
+/* El contador del filtro trae opacidad en línea: sobre amarillo debe ser sólido para el contraste. */
+:root:not([data-theme='campo']) .segment.active .tiny {
+  color: var(--energy-deep);
+  opacity: 1 !important;
+}
+:root:not([data-theme='campo']) .card {
+  border-top: 4px solid var(--energy-bright);
+}
+:root:not([data-theme='campo']) .welcome-post {
+  border-top-color: var(--energy-yellow);
+}
+
+@media (max-width: 720px) {
+  :root:not([data-theme='campo']) .welcome-banner {
+    padding: 24px 20px;
+  }
+  :root:not([data-theme='campo']) .welcome-banner .welcome-title {
+    font-size: calc(22px * var(--text-scale));
+  }
+  :root:not([data-theme='campo']) .view-header {
+    padding: 20px;
+    border-radius: var(--radius-lg);
+  }
+  :root:not([data-theme='campo']) .view-header .view-title {
+    font-size: calc(26px * var(--text-scale));
+  }
+}
+
+/* ---- Modo oscuro más vivo: fondo con brillos verdes y tarjetas con más contraste ---- */
+[data-theme='dark'] body {
+  background:
+    radial-gradient(1200px 600px at 80% -10%, rgba(34, 197, 94, 0.16), transparent 60%),
+    radial-gradient(900px 500px at 0% 100%, rgba(250, 204, 21, 0.08), transparent 60%), #06110b;
+  background-attachment: fixed;
+}
+[data-theme='dark'] {
+  --white: #0f2219;
+  --surface-2: #163024;
+  --border: #23503a;
+  --blue: #4ade80;
+  --blue-strong: #86efac;
+}
+@media (prefers-color-scheme: dark) {
+  [data-theme='system'] body {
+    background:
+      radial-gradient(1200px 600px at 80% -10%, rgba(34, 197, 94, 0.16), transparent 60%),
+      radial-gradient(900px 500px at 0% 100%, rgba(250, 204, 21, 0.08), transparent 60%), #06110b;
+    background-attachment: fixed;
+  }
+  [data-theme='system'] {
+    --white: #0f2219;
+    --surface-2: #163024;
+    --border: #23503a;
+    --blue: #4ade80;
+    --blue-strong: #86efac;
+  }
+}

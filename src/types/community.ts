@@ -40,7 +40,8 @@ export interface Comment {
 export type PostMedia =
   | { kind: 'image'; src: string; alt?: string }
   | { kind: 'video'; src: string; alt?: string }
-  | { kind: 'youtube' | 'vimeo'; id: string };
+  | { kind: 'youtube' | 'vimeo'; id: string }
+  | { kind: 'file'; src: string; name: string; size?: number };
 
 export interface Post {
   id: string;

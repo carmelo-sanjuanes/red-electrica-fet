@@ -187,9 +187,35 @@ export const MEDIA_LIMITS = {
   imageChars: 3_000_000,
   /** Longitud máxima del data: URL de un video subido (≈ 15 MB de archivo). */
   videoChars: 20_500_000,
+  /** Longitud máxima del data: URL de un documento (≈ 10 MB de archivo). */
+  fileChars: 14_000_000,
   /** Suma de todos los elementos de una publicación. */
   totalChars: 30_000_000,
 };
+
+/** Tipos de documento aceptados (PDF, Office, texto, CSV, ZIP y planos DWG/DXF). */
+export const DOCUMENT_TYPES = {
+  pdf: 'application/pdf',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xls: 'application/vnd.ms-excel',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  ppt: 'application/vnd.ms-powerpoint',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  txt: 'text/plain',
+  csv: 'text/csv',
+  zip: 'application/zip',
+  dwg: 'application/acad',
+  dxf: 'application/dxf',
+};
+const DOC_MIME_RE = Object.values(DOCUMENT_TYPES)
+  .map((t) => t.replace(/[.+]/g, '\\$&'))
+  .join('|');
+const FILE_DATA_RE = new RegExp(`^data:(${DOC_MIME_RE});base64,[A-Za-z0-9+/=]+$`);
+const FILE_EXT_RE = new RegExp(`\\.(${Object.keys(DOCUMENT_TYPES).join('|')})$`, 'i');
+// Nombre visible del archivo: sin rutas ni caracteres de control.
+// eslint-disable-next-line no-control-regex
+const FILE_NAME_RE = /^[^\\/\x00-\x1f\x7f<>:"|?*]{1,120}$/;
 
 const IMAGE_DATA_RE = /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 const VIDEO_DATA_RE = /^data:video\/(mp4|webm);base64,[A-Za-z0-9+/=]+$/;
@@ -219,6 +245,21 @@ const mediaSchema = z.discriminatedUnion(
       alt: optionalText('La descripción del video', 200),
     }),
     z.object({
+      kind: z.literal('file'),
+      src: z
+        .string()
+        .max(MEDIA_LIMITS.fileChars, 'Un documento es demasiado grande (máximo 10 MB)')
+        .refine((s) => FILE_DATA_RE.test(s), {
+          message: 'El documento debe ser PDF, Word, Excel, PowerPoint, texto, CSV, ZIP, DWG o DXF',
+        }),
+      name: z
+        .string()
+        .trim()
+        .regex(FILE_NAME_RE, 'El nombre del documento no es válido')
+        .refine((n) => FILE_EXT_RE.test(n), { message: 'El tipo de documento no está permitido' }),
+      size: z.number().int().min(0).max(11_000_000).optional(),
+    }),
+    z.object({
       kind: z.enum(['youtube', 'vimeo']),
       id: z.string().regex(/^[\w-]{6,20}$/, 'El enlace del video no es válido'),
     }),
@@ -229,10 +270,10 @@ const mediaSchema = z.discriminatedUnion(
 const mediaList = () =>
   z
     .array(mediaSchema)
-    .max(MEDIA_LIMITS.items, `Máximo ${MEDIA_LIMITS.items} fotos o videos por publicación`)
+    .max(MEDIA_LIMITS.items, `Máximo ${MEDIA_LIMITS.items} fotos, videos o documentos por publicación`)
     .default([])
     .refine((items) => items.reduce((n, m) => n + (m.src?.length ?? 0), 0) <= MEDIA_LIMITS.totalChars, {
-      message: 'Las fotos y videos suman demasiado peso. Quita alguno e inténtalo de nuevo.',
+      message: 'Los archivos suman demasiado peso. Quita alguno e inténtalo de nuevo.',
     });
 
 export const createPostSchema = z.object({

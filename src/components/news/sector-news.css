@@ -1,0 +1,93 @@
+/* «Del sector: UPME y CREG» (SectorNews.tsx). Usa los tokens de color del tema. */
+
+.sector-news {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sector-news-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: calc(18px * var(--text-scale, 1));
+  color: var(--navy);
+}
+
+.sector-news-subtitle {
+  margin: 0 0 4px;
+  font-size: calc(15px * var(--text-scale, 1));
+  color: var(--navy);
+}
+
+.sector-news-intro,
+.sector-news-note,
+.sector-news-empty {
+  margin: 0;
+  font-size: calc(14px * var(--text-scale, 1));
+  color: var(--text-soft);
+}
+
+.sector-news-open {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--amber);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.sector-news-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sector-news-item {
+  display: grid;
+  gap: 4px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  min-width: 0;
+}
+
+.sector-news-item:last-child {
+  border-bottom: 0;
+}
+
+.sector-news-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font-size: calc(13px * var(--text-scale, 1));
+  color: var(--text-soft);
+}
+
+.sector-news-link {
+  /* Objetivo táctil holgado (WCAG 2.5.8) y palabras largas sin desbordar. */
+  display: inline-block;
+  min-height: 24px;
+  font-weight: 600;
+  color: var(--blue-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+
+.sector-news-link:hover {
+  text-decoration-thickness: 2px;
+}
+
+.sector-news-link:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.sector-news-summary {
+  margin: 0;
+  font-size: calc(14px * var(--text-scale, 1));
+  color: var(--text-soft);
+  overflow-wrap: anywhere;
+}

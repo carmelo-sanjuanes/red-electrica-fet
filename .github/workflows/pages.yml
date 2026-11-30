@@ -9,6 +9,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Cada día a las 11:00 UTC (6:00 en Colombia) para refrescar «Noticias del sector».
+  schedule:
+    - cron: '0 11 * * *'
 
 permissions:
   contents: read
@@ -33,6 +36,13 @@ jobs:
 
       - name: Instalar dependencias
         run: npm ci
+
+      # Descarga titulares de la UPME (y la CREG cuando se active) a public/data/noticias-sector.json.
+      # Si falla, el build sigue con los titulares que ya estaban en el repositorio. No hace commits.
+      - name: Actualizar noticias del sector
+        run: node scripts/noticias/actualizar.mjs
+        continue-on-error: true
+        timeout-minutes: 3
 
       - name: Build (modo demostración)
         run: npx vite build

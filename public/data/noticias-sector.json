@@ -1,0 +1,8 @@
+{
+  "generado": "2026-11-30T00:00:00.000Z",
+  "fuentes": [
+    { "nombre": "UPME", "url": "https://www.upme.gov.co/feed/", "estado": "pendiente" },
+    { "nombre": "CREG", "url": "https://creg.gov.co", "estado": "desactivada" }
+  ],
+  "items": []
+}

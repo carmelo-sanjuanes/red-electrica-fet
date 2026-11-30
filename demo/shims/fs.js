@@ -1,8 +1,6 @@
-// Sustituto de node:fs para el modo demostración: la "lectura" de la semilla devuelve db.json empaquetado.
-import seedJson from '../../server/data/db.json?raw';
-
+// Sustituto de node:fs para el modo demostración (la versión publicada no lee archivos).
 export function readFileSync() {
-  return seedJson;
+  return '{}';
 }
 export function mkdirSync() {}
 export function existsSync() {

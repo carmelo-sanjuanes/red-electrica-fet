@@ -70,13 +70,22 @@ export function postRoutes({ db }) {
   r.post('/', requireAuth, (req, res) => {
     const data = parse(createPostSchema, req.body);
     if (data.category === 'anuncio-fet' && req.user.role !== 'docente' && !req.user.is_moderator)
-      throw new HttpError(403, 'Solo docentes o la moderación publican en "Anuncio FET"', {
+      throw new HttpError(403, 'Solo docentes o la moderación publican anuncios de la comunidad', {
         category: 'Elige otra categoría',
       });
     const id = newId('post');
     db.prepare(
-      'INSERT INTO posts (id, author_id, category, title, body, tags, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    ).run(id, req.user.id, data.category, data.title, data.body, JSON.stringify(data.tags), now());
+      'INSERT INTO posts (id, author_id, category, title, body, tags, media, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    ).run(
+      id,
+      req.user.id,
+      data.category,
+      data.title,
+      data.body,
+      JSON.stringify(data.tags),
+      JSON.stringify(data.media),
+      now(),
+    );
     res.status(201).json(getPost(db, id));
   });
 

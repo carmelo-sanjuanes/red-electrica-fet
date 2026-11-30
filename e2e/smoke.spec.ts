@@ -11,7 +11,7 @@ test.describe('Inicio', () => {
   });
 
   test('tiene título descriptivo e idioma español', async ({ page }) => {
-    await expect(page).toHaveTitle(/Red Eléctrica FET/i);
+    await expect(page).toHaveTitle(/Comunidad Eléctrica FET/i);
     await expect(page.locator('html')).toHaveAttribute('lang', /^es/);
   });
 
@@ -76,7 +76,7 @@ test('recorre las vistas de la navegación principal sin errores ni violaciones 
       await expect(item.first()).toHaveAttribute('aria-current', 'page');
       // Cada vista tiene su URL (#/…) y un título de documento propio.
       await expect(page).toHaveURL(/#\/[a-z]+/);
-      await expect(page).toHaveTitle(/ · Red Eléctrica FET$/);
+      await expect(page).toHaveTitle(/ · Comunidad Eléctrica FET$/);
       await expectNoA11yViolations(page, { label: `vista ${name}`, soft: true });
     });
   }

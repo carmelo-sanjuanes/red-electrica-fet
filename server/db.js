@@ -233,6 +233,12 @@ export const MIGRATIONS = [
     sql: `ALTER TABLE members ADD COLUMN is_verified INTEGER NOT NULL DEFAULT 0;
           UPDATE members SET is_verified = 1;`,
   },
+  {
+    version: 3,
+    name: 'posts_media',
+    // Fotos, videos y videos enlazados (YouTube/Vimeo) de cada publicación, como JSON.
+    sql: `ALTER TABLE posts ADD COLUMN media TEXT NOT NULL DEFAULT '[]';`,
+  },
 ];
 
 /** Abre (o crea) la base de datos y aplica las migraciones pendientes. */

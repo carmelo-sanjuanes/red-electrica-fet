@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Red Eléctrica FET — Tema visual institucional (Verde, Amarillo y Blanco)
+   Comunidad Eléctrica FET — Tema visual institucional (Verde, Amarillo y Blanco)
    Luminoso, sereno y respirable. Blanco puro, verdes institucionales FET
    y acentos en amarillo dorado.
    ========================================================================== */
@@ -500,6 +500,13 @@ button {
   margin-top: auto;
   padding-top: 18px;
   border-top: 1px solid var(--border);
+}
+
+.sidebar-disclaimer {
+  margin: 12px 0 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--text-muted);
 }
 
 .me-card {

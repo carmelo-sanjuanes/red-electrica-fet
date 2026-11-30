@@ -7,8 +7,11 @@ import { useModalDialog } from './useModalDialog';
 import { FieldError, TextField, fieldErrorProps } from './FormField';
 import PrivacyNotice from './PrivacyNotice';
 
-/** Nota de cuentas de demostración. Prototipo: poner en false (o borrar el bloque) antes de publicar. */
-export const SHOW_DEMO_ACCOUNTS_NOTE = true;
+/**
+ * Nota de cuentas de demostración: solo en desarrollo local, donde existen los miembros semilla.
+ * La versión publicada (VITE_DEMO=1) arranca vacía y no tiene cuentas de prueba.
+ */
+export const SHOW_DEMO_ACCOUNTS_NOTE = import.meta.env.VITE_DEMO !== '1';
 export const DEMO_PASSWORD = 'FET-demo-2026';
 
 export type AuthTab = 'login' | 'register';
@@ -190,7 +193,7 @@ function AuthDialogInner({ initialTab = 'login', reason, onClose, onAuthenticate
       >
         <div className="modal-head">
           <h2 id={titleId} className="modal-title">
-            {isLogin ? 'Ingresar a Red Eléctrica FET' : 'Crear tu cuenta'}
+            {isLogin ? 'Ingresar a Comunidad Eléctrica FET' : 'Crear tu cuenta'}
           </h2>
           <button type="button" className="icon-btn plain modal-close" onClick={onClose}>
             <X size={20} aria-hidden="true" />
@@ -326,7 +329,7 @@ function AuthDialogInner({ initialTab = 'login', reason, onClose, onAuthenticate
                     ))}
                   </select>
                   <p id={`${id('role')}-hint`} className="field-hint">
-                    El rol docente lo asigna la moderación de la comunidad tras verificar tu vinculación con la FET.
+                    El rol docente lo asigna la moderación de la comunidad después de verificarlo.
                   </p>
                   <FieldError id={id('role')} error={errors.role} />
                 </div>
@@ -368,8 +371,8 @@ function AuthDialogInner({ initialTab = 'login', reason, onClose, onAuthenticate
                       {...fieldErrorProps(id('consent'), errors.consent)}
                     />
                     <label htmlFor={id('consent')}>
-                      Autorizo a la FET el tratamiento de mis datos personales conforme a la Ley 1581 de 2012 y al aviso
-                      de privacidad.
+                      Autorizo a los administradores de la Comunidad Eléctrica FET el tratamiento de mis datos
+                      personales conforme a la Ley 1581 de 2012 y al aviso de privacidad.
                       <span className="field-req" aria-hidden="true">
                         {' '}
                         *

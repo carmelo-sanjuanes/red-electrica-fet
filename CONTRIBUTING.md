@@ -1,4 +1,4 @@
-# Cómo contribuir a Red Eléctrica FET
+# Cómo contribuir a Comunidad Eléctrica FET
 
 Gracias por ayudar a construir la comunidad. Este documento resume el flujo de trabajo; el detalle del producto está
 en [`PLAN.md`](./PLAN.md).

@@ -55,7 +55,7 @@ function Brand() {
         <Zap size={22} strokeWidth={2.4} />
       </span>
       <span>
-        <span className="brand-name">Red Eléctrica FET</span>
+        <span className="brand-name">Comunidad Eléctrica FET</span>
         <br />
         <span className="brand-tagline">Ingeniería Eléctrica y grupos de interés</span>
       </span>
@@ -127,6 +127,7 @@ export default function Sidebar({ view, onNavigate, onCompose, me, checkingSessi
 
       <div className="sidebar-footer">
         <AccountMenu me={me} checking={checkingSession} variant="full" placement="up" {...account} />
+        <p className="sidebar-disclaimer">Iniciativa independiente. No es un sitio oficial de la FET.</p>
       </div>
     </aside>
   );

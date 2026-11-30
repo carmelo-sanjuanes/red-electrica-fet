@@ -1,4 +1,4 @@
-# PLAN.md — Red Eléctrica FET
+# PLAN.md — Comunidad Eléctrica FET
 
 > Plataforma comunitaria del sector eléctrico colombiano: profesionales, entidades, bolsa de oferta y demanda, mensajería, grupos, foros técnicos, noticias/regulación, cursos y publicidad B2B, con voz integrada y accesibilidad WCAG 2.2 AA.
 >
@@ -13,7 +13,7 @@
 1. Este archivo es la **fuente única de verdad** para construir la app. Se ejecuta en orden: §2 (arquitectura) → §3 (base de datos) → §4–§5 (transversales) → §6 (módulos) → §10 (checklist maestro por fases).
 2. Cada módulo (§6) tiene: objetivo, rutas, flujos, tablas, RLS, componentes, criterios de aceptación (CA) y checklist. Una tarea solo se marca `[x]` cuando cumple **todos** sus CA y la Definición de Terminado (§11).
 3. Lo que **no puede decidirse desde código** (formatos oficiales de matrícula, proveedores, costos, contratos con entidades) está en **§12 Pendientes de gestión**, marcado explícitamente. Nada queda implícito.
-4. Estado del repositorio al momento de escribir este plan (carpeta `networking fet`): existe un andamiaje **Vite + React 19 + Express** (`package.json` nombre `fet-electrica-comunidad`, `index.html` "Red Eléctrica FET", sin `src/` ni `server/` aún). La decisión es **migrar a Next.js App Router** (ver §2.9). No se reutiliza Express: su rol lo cumplen Route Handlers, Server Actions y Edge Functions.
+4. Estado del repositorio al momento de escribir este plan (carpeta `networking fet`): existe un andamiaje **Vite + React 19 + Express** (`package.json` nombre `fet-electrica-comunidad`, `index.html` "Comunidad Eléctrica FET", sin `src/` ni `server/` aún). La decisión es **migrar a Next.js App Router** (ver §2.9). No se reutiliza Express: su rol lo cumplen Route Handlers, Server Actions y Edge Functions.
 
 ---
 
@@ -218,7 +218,7 @@ VAPID_PUBLIC_KEY=  VAPID_PRIVATE_KEY=     # Web Push
 1. Crear rama `feat/next-migration`; **no borrar** aún `vite.config.ts`, `index.html` ni dependencias.
 2. Inicializar Next.js en la raíz (`create-next-app` con TS, Tailwind, App Router, `src/`, alias `@/*`) conservando `package.json` y fusionando scripts.
 3. Retirar `vite`, `@vitejs/plugin-react`, `express`, `cors`, `concurrently` y sus tipos cuando el primer módulo funcione en Next.
-4. Conservar la identidad: título "Red Eléctrica FET — Comunidad de Ingeniería Eléctrica y Grupos de Interés", tipografías Inter y Plus Jakarta Sans (cargarlas con `next/font` autoalojadas; **no** `fonts.googleapis.com`, por privacidad/rendimiento).
+4. Conservar la identidad: título "Comunidad Eléctrica FET — Comunidad de Ingeniería Eléctrica y Grupos de Interés", tipografías Inter y Plus Jakarta Sans (cargarlas con `next/font` autoalojadas; **no** `fonts.googleapis.com`, por privacidad/rendimiento).
 5. Validar con `npm run build`, `tsc --noEmit` y el job de a11y en CI antes de eliminar el andamiaje.
 
 ---
@@ -1196,7 +1196,7 @@ shadcn/Radix cubre gran parte de ARIA, pero **cada componente importado se audit
 - **Pruebas manuales obligatorias por módulo:** NVDA + Firefox y Chrome (Windows), VoiceOver (iOS Safari y macOS), TalkBack (Android Chrome), solo teclado, zoom 200 % y 400 %, `forced-colors`, simulación de daltonismo (deuteranopía/protanopía), y **prueba física a pleno sol** con un móvil de gama media a brillo máximo.
 
 ### 5.6 PWA y uso en campo (conectividad intermitente)
-- `manifest.ts` (nombre "Red Eléctrica FET", iconos maskable, `display: standalone`, `theme_color #0A2A5E`), service worker con **Serwist**: caché *stale-while-revalidate* de lectura (directorios visitados, hilos, noticias, resumen diario) y página `/sin-conexion` accesible.
+- `manifest.ts` (nombre "Comunidad Eléctrica FET", iconos maskable, `display: standalone`, `theme_color #0A2A5E`), service worker con **Serwist**: caché *stale-while-revalidate* de lectura (directorios visitados, hilos, noticias, resumen diario) y página `/sin-conexion` accesible.
 - **Cola de salida offline** (IndexedDB): mensajes, notas de voz, postulaciones y publicaciones en borrador; cada elemento muestra estado ("Pendiente", "Enviando", "Enviado", "Error: reintentar") y usa `client_id` para **idempotencia** (sin duplicados al reconectar).
 - Autoguardado de borradores de formularios cada 5 s local + servidor.
 - Imágenes: compresión en cliente (≤ 1600 px, WebP/JPEG 80 %) para fotos de obra; subida reanudable (TUS) para PDF grandes.
@@ -1845,7 +1845,7 @@ Regla: **ningún PR se fusiona** con tests de a11y, tipos, lint (`jsx-a11y` en m
 | **P9** | Formatos permitidos en el repositorio (¿DWG/DXF?) y política de derechos/antivirus para archivos de ingeniería | TI + jurídico | Fase 5 | Inicio de Fase 5 |
 | **P10** | Para cursos de certificación regulada (alturas, etc.): exigir autorización del proveedor ante la autoridad competente y definir qué evidencia se pide | Jurídico / moderación | Fase 8 | Inicio de Fase 8 |
 | **P11** | Modelo comercial de publicidad (tarifas, facturación, contratos con anunciantes) y de cursos destacados | Dirección comercial | Fase 8 | Inicio de Fase 8 |
-| **P12** | Nombre final de marca/dominio (provisional: "Red Eléctrica FET"), identidad visual (logo) y dominio de correo transaccional (SPF/DKIM/DMARC) | Dirección | Fase 0–1 | Fase 1 |
+| **P12** | Nombre final de marca/dominio (provisional: "Comunidad Eléctrica FET"), identidad visual (logo) y dominio de correo transaccional (SPF/DKIM/DMARC) | Dirección | Fase 0–1 | Fase 1 |
 | **P13** | Acuerdos institucionales (FET, ACIEM, Electrohuila, etc.) para sembrar y verificar entidades; **ninguna entidad se muestra como "aliada" sin autorización escrita** | Dirección | Fase 2 | Fase 2 |
 | **P14** | Presupuesto de infraestructura (plan Supabase Pro, hosting, Sentry, Upstash, correo) y responsable de soporte técnico posterior al lanzamiento | Dirección | Fase 0 | Fase 0 |
 

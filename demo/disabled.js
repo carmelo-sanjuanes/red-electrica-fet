@@ -2,4 +2,4 @@
 export function demoFetch() {
   return Promise.reject(new Error('El modo demostración no está incluido en este build'));
 }
-export function resetDemo() {}
+export async function resetDemo() {}

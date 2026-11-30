@@ -11,7 +11,9 @@ export function securityHeaders({ isProd }) {
   const directives = {
     defaultSrc: ["'self'"],
     scriptSrc: ["'self'"],
-    imgSrc: ["'self'", 'data:'],
+    imgSrc: ["'self'", 'data:', 'https:'],
+    mediaSrc: ["'self'", 'data:', 'blob:', 'https:'],
+    frameSrc: ['https://www.youtube-nocookie.com', 'https://player.vimeo.com'],
     styleSrc: ["'self'", "'unsafe-inline'"],
     fontSrc: ["'self'", 'data:'],
     connectSrc: ["'self'"],

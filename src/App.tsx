@@ -655,10 +655,13 @@ export default function App() {
             {session === 'ready' && !me && view === 'feed' && (
               <section className="welcome-banner" aria-label="Bienvenida">
                 <div>
-                  <p className="welcome-title">Bienvenido a la comunidad del sector eléctrico de la FET</p>
+                  <p className="welcome-title">Bienvenido a la Comunidad Eléctrica FET</p>
                   <p className="welcome-text">
                     Puedes leer noticias, foros, vacantes y cursos sin cuenta. Para publicar, comentar, escribir o
                     postularte, ingresa o crea tu cuenta gratis.
+                  </p>
+                  <p className="welcome-text small">
+                    Es una iniciativa independiente de la comunidad: no es un sitio oficial de la FET.
                   </p>
                 </div>
                 <div className="row wrap">

@@ -1,4 +1,4 @@
-// Punto de entrada: arranca la API de Red Eléctrica FET.
+// Punto de entrada: arranca la API de Comunidad Eléctrica FET.
 // Variables: PORT (3001), DB_PATH (server/data/red-electrica.sqlite), DIST_DIR (dist/),
 // NODE_ENV=production, TRUST_PROXY, ALLOWED_ORIGINS (separados por comas), LOG=0 para silenciar.
 import { createApp, DEFAULT_DB_PATH, DEFAULT_DIST_DIR } from './app.js';
@@ -25,7 +25,7 @@ const app = createApp({
 });
 
 const server = app.listen(PORT, () => {
-  console.log(`API Red Eléctrica FET escuchando en http://localhost:${PORT}${isProd ? ' (producción)' : ''}`);
+  console.log(`API Comunidad Eléctrica FET escuchando en http://localhost:${PORT}${isProd ? ' (producción)' : ''}`);
 });
 
 function shutdown() {

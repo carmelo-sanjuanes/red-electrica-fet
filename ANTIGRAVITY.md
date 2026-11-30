@@ -1,4 +1,4 @@
-# ANTIGRAVITY.md — Instrucciones para construir "Red Eléctrica FET"
+# ANTIGRAVITY.md — Instrucciones para construir "Comunidad Eléctrica FET"
 
 > Archivo de arranque para el agente de Antigravity. Fuente de verdad: **`PLAN.md`** (en esta misma carpeta).
 > Uso: (1) copia la sección A en las **Rules** del proyecto (o guárdala como `AGENTS.md` en la raíz); (2) pega la sección B como primer mensaje al agente; (3) para cada fase siguiente usa la plantilla de la sección C.
@@ -31,7 +31,7 @@ Contexto: la carpeta ya contiene un andamiaje Vite + React 19 + Express (package
 
 Tarea ahora: ejecutar SOLO la FASE 0 del §10.
 1. Crea la rama feat/next-migration.
-2. Inicializa Next.js (TypeScript, Tailwind, App Router, carpeta src/, alias @/*) fusionando con el package.json existente (conserva el name y la identidad "Red Eléctrica FET").
+2. Inicializa Next.js (TypeScript, Tailwind, App Router, carpeta src/, alias @/*) fusionando con el package.json existente (conserva el name y la identidad "Comunidad Eléctrica FET").
 3. Instala y configura shadcn/ui, eslint-plugin-jsx-a11y (modo estricto), Prettier, Husky + lint-staged, Vitest y Playwright + @axe-core/playwright.
 4. Crea src/lib/env.ts (validación Zod) y .env.example con las variables del §2.5.
 5. Carga Inter y Plus Jakarta Sans con next/font (autoalojadas, sin fonts.googleapis.com).

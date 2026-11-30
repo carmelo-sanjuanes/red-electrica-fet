@@ -55,6 +55,7 @@ export function serializePosts(db, rows) {
       title: r.title,
       body: r.body,
       tags: parseJsonArray(r.tags),
+      media: parseJsonArray(r.media),
       likes: likedBy.length,
       likedBy,
       comments: (comments.get(r.id) ?? []).map((c) => ({

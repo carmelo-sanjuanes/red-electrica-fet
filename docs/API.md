@@ -1,4 +1,4 @@
-# API de Red Eléctrica FET
+# API de Comunidad Eléctrica FET
 
 API REST en Express 4 + SQLite (better-sqlite3). Todas las rutas viven bajo `/api` y responden JSON.
 Código: `server/app.js` (construye la app), `server/index.js` (arranca), `server/routes/*.js` (dominios).

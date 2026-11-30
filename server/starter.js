@@ -12,5 +12,7 @@ export const STARTER_CHANNELS = [
 export function seedStarter(db) {
   if (db.prepare('SELECT COUNT(*) FROM channels').pluck().get() > 0) return;
   const insert = db.prepare('INSERT INTO channels (id, name, description, icon, position) VALUES (?, ?, ?, ?, ?)');
-  db.transaction(() => STARTER_CHANNELS.forEach(([id, description, icon], i) => insert.run(id, id, description, icon, i)))();
+  db.transaction(() =>
+    STARTER_CHANNELS.forEach(([id, description, icon], i) => insert.run(id, id, description, icon, i)),
+  )();
 }

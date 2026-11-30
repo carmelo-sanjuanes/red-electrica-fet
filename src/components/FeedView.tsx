@@ -318,9 +318,7 @@ export default function FeedView({
             <div className="skeleton" />
           </>
         )}
-        {!busyLoading && !failed && filter === 'todo' && (
-          <WelcomeGuide onCompose={onCompose} onNavigate={onNavigate} />
-        )}
+        {!busyLoading && !failed && filter === 'todo' && <WelcomeGuide onCompose={onCompose} onNavigate={onNavigate} />}
         {!loading && !failed && filter !== 'todo' && visible.length === 0 && (
           <div className="empty">
             <Newspaper size={36} aria-hidden="true" />

@@ -33,7 +33,9 @@ function ForumArt() {
     <svg viewBox="0 0 240 140" role="presentation" focusable="false">
       <rect x="0" y="0" width="240" height="140" rx="16" className="w-bg" />
       <rect x="24" y="22" width="124" height="48" rx="14" className="w-card" />
-      <text x="46" y="54" className="w-q">?</text>
+      <text x="46" y="54" className="w-q">
+        ?
+      </text>
       <rect x="70" y="36" width="62" height="7" rx="3.5" className="w-line" />
       <rect x="70" y="50" width="44" height="7" rx="3.5" className="w-line" />
       <rect x="92" y="78" width="124" height="44" rx="14" className="w-dark" />
@@ -76,7 +78,13 @@ function TeamAvatar() {
   return (
     <span className="avatar welcome-avatar" aria-hidden="true">
       <svg viewBox="0 0 24 24" width="22" height="22" focusable="false">
-        <path d="M13 2 L5 14 h6 l-1 8 8 -12 h-6 z" fill="#facc15" stroke="#0b3b24" strokeWidth="1.5" strokeLinejoin="round" />
+        <path
+          d="M13 2 L5 14 h6 l-1 8 8 -12 h-6 z"
+          fill="#facc15"
+          stroke="#0b3b24"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
       </svg>
     </span>
   );
@@ -108,8 +116,7 @@ export function WelcomeGuide({ onCompose, onNavigate }: WelcomeGuideProps) {
       id: 'oportunidades',
       art: <CareerArt />,
       title: 'Empleos, servicios y cursos en un solo lugar',
-      text:
-        'Publica o busca vacantes, prácticas, servicios y necesidades del sector, y comparte cursos y formación con la comunidad.',
+      text: 'Publica o busca vacantes, prácticas, servicios y necesidades del sector, y comparte cursos y formación con la comunidad.',
       action: 'Ver empleos',
       onClick: () => onNavigate?.('marketplace'),
     },

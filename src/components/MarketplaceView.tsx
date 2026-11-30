@@ -4,6 +4,7 @@ import {
   Briefcase,
   CalendarClock,
   Check,
+  FilterX,
   HandCoins,
   MapPin,
   MessageCircle,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 import type { Job, JobKind, Member } from '../types/community';
 import Avatar from './Avatar';
+import EmptyState from './shell/EmptyState';
 import {
   JOB_KIND_BADGE,
   JOB_KIND_LABEL,
@@ -340,10 +342,47 @@ export default function MarketplaceView({
           </>
         )}
         {!loading && !failed && visible.length === 0 && (
-          <div className="empty">
-            <Briefcase size={36} aria-hidden="true" />
-            <p>No encontramos publicaciones con esos criterios.</p>
-          </div>
+          <>
+            {jobs.length === 0 ? (
+              <EmptyState
+                icon={Briefcase}
+                title="Todavía no hay vacantes ni servicios publicados"
+                action={{ label: 'Publicar una vacante', icon: Plus, onClick: () => onCompose('empleo') }}
+                secondaryAction={{ label: 'Ofrecer un servicio', onClick: () => onCompose('oferta') }}
+              >
+                ¿Tu empresa busca personal o prestas servicios eléctricos? Publica la primera oportunidad: es gratis y
+                llega a estudiantes, egresados y contratistas de la región.
+              </EmptyState>
+            ) : q ? (
+              <EmptyState
+                icon={Search}
+                title="Sin resultados"
+                action={{
+                  label: 'Quitar filtros',
+                  icon: FilterX,
+                  onClick: () => {
+                    setFilter('todo');
+                    setSearch('');
+                  },
+                }}
+              >
+                Ninguna publicación coincide con «{search.trim()}». Prueba con otra palabra, ciudad o empresa.
+              </EmptyState>
+            ) : (
+              <EmptyState
+                icon={Briefcase}
+                title="Aún no hay publicaciones de este tipo"
+                action={{
+                  label: composeLabel,
+                  icon: Plus,
+                  onClick: () => onCompose(filter === 'todo' ? undefined : filter),
+                }}
+                secondaryAction={{ label: 'Ver todo', onClick: () => setFilter('todo') }}
+              >
+                Sé quien publique la primera. También puedes ver las demás vacantes, ofertas y necesidades.
+              </EmptyState>
+            )}
+          </>
         )}
         {visible.map((job) => (
           <JobCard

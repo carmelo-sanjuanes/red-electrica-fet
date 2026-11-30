@@ -16,6 +16,7 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import type { Course, CourseCategory, Member } from '../types/community';
 import Avatar from './Avatar';
+import EmptyState from './shell/EmptyState';
 import { COURSE_CATEGORY_LABEL, capitalize, isBeforeToday, longDate, memberMap, openFirst } from './api';
 
 interface CoursesViewProps {
@@ -313,10 +314,27 @@ export default function CoursesView({
         </div>
       )}
       {!loading && !(loadError && courses.length === 0) && visible.length === 0 && (
-        <div className="empty">
-          <BookOpen size={36} aria-hidden="true" />
-          <p>Aún no hay cursos en esta área.</p>
-        </div>
+        <>
+          {courses.length === 0 ? (
+            <EmptyState
+              icon={BookOpen}
+              title="Aún no hay cursos publicados"
+              action={{ label: 'Ofrecer un curso', icon: Plus, onClick: onCompose }}
+            >
+              ¿Dictas un curso, diplomado o taller del sector eléctrico (RETIE, NTC 2050, fotovoltaica, PLC)? Compártelo
+              con la comunidad para que estudiantes y egresados se inscriban.
+            </EmptyState>
+          ) : (
+            <EmptyState
+              icon={BookOpen}
+              title="Aún no hay cursos en esta área"
+              action={{ label: 'Ver todos los cursos', onClick: () => setFilter('todo') }}
+              secondaryAction={{ label: 'Ofrecer un curso', icon: Plus, onClick: onCompose }}
+            >
+              Mira los cursos de otras áreas o publica uno sobre este tema.
+            </EmptyState>
+          )}
+        </>
       )}
       <div className="grid-2">
         {visible.map((course) => (

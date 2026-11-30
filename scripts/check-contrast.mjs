@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 // Verificación de contraste WCAG 2.x de los tokens de color (PLAN.md §5.3).
-// Lee las variables CSS de src/styles/theme.css (:root y cada [data-theme="..."]),
+// Lee las variables CSS de src/styles/theme.css (:root y cada [data-theme="..."]) y las que
+// redefine src/styles/energia.css (estilo «Energía», no se aplica al tema «campo»),
 // calcula la razón de contraste de los pares declarados abajo y termina con código 1
 // si algún par baja de su umbral (4.5:1 texto normal, 3:1 texto grande o componentes de UI).
+// Además revisa colores literales de energia.css (barra lateral, degradados, amarillo) con
+// capas translúcidas compuestas sobre su fondo real.
 //
-// Uso: node scripts/check-contrast.mjs [ruta/al/theme.css] [--json]
+// Uso: node scripts/check-contrast.mjs [ruta/al/theme.css] [ruta/al/energia.css] [--json]
 
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -13,7 +16,11 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');
-const cssPath = resolve(ROOT, args.find((a) => !a.startsWith('--')) ?? 'src/styles/theme.css');
+const fileArgs = args.filter((a) => !a.startsWith('--'));
+const cssPath = resolve(ROOT, fileArgs[0] ?? 'src/styles/theme.css');
+const energyPath = resolve(ROOT, fileArgs[1] ?? 'src/styles/energia.css');
+/** Temas a los que se aplica energia.css (el tema «campo» de alto contraste queda fuera). */
+const ENERGY_THEMES = new Set(['root', 'dark', 'system']);
 
 const AA_TEXT = 4.5;
 const AA_LARGE_OR_UI = 3;
@@ -72,6 +79,86 @@ const PAIRS = [
   { fg: 'blue-strong', bg: 'white', kind: 'text', use: 'Texto de acento sobre tarjeta (menú, resultado activo)' },
   { fg: 'navy', bg: 'blue-softer', kind: 'text', use: 'Resultado de búsqueda activo / ítem de menú' },
   { fg: 'rose', bg: 'rose-soft', kind: 'text', use: 'Alerta de formulario' },
+];
+
+/** Pares con tokens de energia.css (solo en los temas donde aplica ese estilo). */
+const ENERGY_PAIRS = [
+  // Insignias de rol (Directorio): texto sobre fondo de la insignia.
+  { fg: 'role-estudiante-fg', bg: 'role-estudiante-bg', kind: 'text', use: 'Insignia «Estudiante»' },
+  { fg: 'role-egresado-fg', bg: 'role-egresado-bg', kind: 'text', use: 'Insignia «Egresado»' },
+  { fg: 'role-docente-fg', bg: 'role-docente-bg', kind: 'text', use: 'Insignia «Docente»' },
+  { fg: 'role-empresa-fg', bg: 'role-empresa-bg', kind: 'text', use: 'Insignia «Empresa»' },
+  { fg: 'role-contratista-fg', bg: 'role-contratista-bg', kind: 'text', use: 'Insignia «Contratista»' },
+  // Anillo del avatar (color de texto de la insignia) sobre la tarjeta.
+  { fg: 'role-estudiante-fg', bg: 'white', kind: 'ui', use: 'Anillo de avatar «Estudiante» sobre tarjeta' },
+  { fg: 'role-egresado-fg', bg: 'white', kind: 'ui', use: 'Anillo de avatar «Egresado» sobre tarjeta' },
+  { fg: 'role-docente-fg', bg: 'white', kind: 'ui', use: 'Anillo de avatar «Docente» sobre tarjeta' },
+  { fg: 'role-empresa-fg', bg: 'white', kind: 'ui', use: 'Anillo de avatar «Empresa» sobre tarjeta' },
+  { fg: 'role-contratista-fg', bg: 'white', kind: 'ui', use: 'Anillo de avatar «Contratista» sobre tarjeta' },
+  // Estado vacío.
+  { fg: 'navy', bg: 'white', kind: 'text', use: 'Título del estado vacío' },
+  { fg: 'text-soft', bg: 'white', kind: 'text', use: 'Texto del estado vacío' },
+  { fg: 'blue-strong', bg: 'blue-softer', kind: 'ui', use: 'Ícono del estado vacío sobre su círculo' },
+];
+
+/**
+ * Colores literales de energia.css. `bg` es una lista de capas de abajo hacia arriba
+ * (la primera opaca; las siguientes, translúcidas, se componen encima). Para los degradados
+ * se toma el punto más claro (final del degradado + brillo amarillo al máximo).
+ */
+const LITERAL_PAIRS = [
+  { fg: '#ffffff', bg: ['#166534'], kind: 'text', use: 'Texto blanco sobre el final del degradado (#166534)' },
+  { fg: '#ffffff', bg: ['#0b3b24'], kind: 'text', use: 'Texto blanco sobre verde profundo (#0b3b24)' },
+  { fg: '#f0fdf4', bg: ['#0f5132'], kind: 'text', use: 'Texto de la barra lateral sobre su parte más clara' },
+  {
+    fg: '#bbf7d0',
+    bg: ['#0f5132', 'rgba(250, 204, 21, 0.12)'],
+    kind: 'text',
+    use: 'Texto suave de la barra lateral con brillo',
+  },
+  { fg: '#0b3b24', bg: ['#facc15'], kind: 'text', use: 'Botón amarillo «Publicar algo» (#0b3b24 sobre #facc15)' },
+  { fg: '#0b3b24', bg: ['#fde047'], kind: 'text', use: 'Botón amarillo (hover)' },
+  {
+    fg: '#ffffff',
+    bg: ['#0f5132', 'rgba(250, 204, 21, 0.12)', 'rgba(255, 255, 255, 0.14)'],
+    kind: 'text',
+    use: 'Ítem activo de la barra lateral (fondo translúcido claro)',
+  },
+  {
+    fg: '#facc15',
+    bg: ['#0f5132', 'rgba(250, 204, 21, 0.12)', 'rgba(255, 255, 255, 0.14)'],
+    kind: 'ui',
+    use: 'Barra amarilla de 4 px del ítem activo',
+  },
+  {
+    fg: '#ffffff',
+    bg: ['#0f5132', 'rgba(250, 204, 21, 0.12)'],
+    kind: 'ui',
+    use: 'Contorno blanco de «Ingresar» en la barra lateral',
+  },
+  {
+    fg: '#ffffff',
+    bg: ['#166534', 'rgba(250, 204, 21, 0.22)'],
+    kind: 'text',
+    use: 'Título blanco sobre el brillo amarillo del encabezado',
+  },
+  {
+    fg: '#f0fdf4',
+    bg: ['#166534', 'rgba(250, 204, 21, 0.22)'],
+    kind: 'text',
+    use: 'Subtítulo sobre el brillo amarillo del encabezado',
+  },
+  {
+    fg: '#f0fdf4',
+    bg: ['#166534', 'rgba(74, 222, 128, 0.18)'],
+    kind: 'text',
+    use: 'Subtítulo sobre el brillo verde del encabezado',
+  },
+  // El antetítulo va a la izquierda, donde el degradado está entre #052e16 y #0b3b24 (el brillo amarillo queda a la derecha).
+  { fg: '#facc15', bg: ['#0b3b24'], kind: 'text', use: 'Antetítulo amarillo sobre la zona izquierda del encabezado' },
+  { fg: '#ffffff', bg: ['#166534'], kind: 'text', use: 'Filtro activo (verde con texto blanco)' },
+  { fg: '#0b3b24', bg: ['#ffffff'], kind: 'text', use: 'Botón blanco «Anunciar aquí»' },
+  { fg: '#ffffff', bg: ['#15803d'], kind: 'text', use: 'Botón principal con degradado (parte más clara)' },
 ];
 
 // ---------- Lectura de variables CSS ----------
@@ -175,6 +262,18 @@ function lookup(name, vars) {
   return color ? { color, text: resolved } : { unparsable: resolved ?? raw };
 }
 
+function composite(layers) {
+  let base = null;
+  for (const layer of layers) {
+    const c = parseColor(layer);
+    if (!c) return null;
+    base = base ? blend(c, base) : c.a < 1 ? blend(c, { r: 255, g: 255, b: 255, a: 1 }) : c;
+  }
+  return base;
+}
+
+const hex = ({ r, g, b }) => `#${[r, g, b].map((c) => Math.round(c).toString(16).padStart(2, '0')).join('')}`;
+
 function run() {
   const css = stripComments(readFileSync(cssPath, 'utf8'));
   const themes = parseThemes(css);
@@ -182,11 +281,14 @@ function run() {
     console.error(`No se encontró un bloque :root con variables en ${cssPath}`);
     process.exit(2);
   }
+  const energy = parseThemes(stripComments(readFileSync(energyPath, 'utf8')));
   const results = [];
   for (const [theme, own] of Object.entries(themes)) {
-    // Los temas heredan de :root.
-    const vars = theme === 'root' ? own : { ...themes.root, ...own };
-    for (const pair of PAIRS) {
+    // Los temas heredan de :root; energia.css se superpone en los temas donde aplica.
+    let vars = theme === 'root' ? own : { ...themes.root, ...own };
+    const withEnergy = ENERGY_THEMES.has(theme);
+    if (withEnergy) vars = { ...vars, ...(energy.root ?? {}), ...(theme === 'root' ? {} : (energy[theme] ?? {})) };
+    for (const pair of withEnergy ? [...PAIRS, ...ENERGY_PAIRS] : PAIRS) {
       const fg = lookup(pair.fg, vars);
       const bg = lookup(pair.bg, vars);
       const min = pair.kind === 'aaa' ? AAA_TEXT : pair.kind === 'text' ? AA_TEXT : AA_LARGE_OR_UI;
@@ -213,12 +315,33 @@ function run() {
     }
   }
 
+  for (const pair of LITERAL_PAIRS) {
+    const min = pair.kind === 'aaa' ? AAA_TEXT : pair.kind === 'text' ? AA_TEXT : AA_LARGE_OR_UI;
+    const bg = composite(pair.bg);
+    const fg = parseColor(pair.fg);
+    const ratio = contrastRatio(fg, bg);
+    results.push({
+      theme: 'energía',
+      ...pair,
+      fg: pair.fg,
+      bg: hex(bg),
+      min,
+      fgValue: pair.fg,
+      bgValue: hex(bg),
+      ratio: Math.round(ratio * 100) / 100,
+      status: ratio + 1e-9 >= min ? 'pass' : 'fail',
+    });
+  }
+
   const failures = results.filter((r) => r.status === 'fail');
   if (asJson) {
-    console.log(JSON.stringify({ file: cssPath, themes: Object.keys(themes), results }, null, 2));
+    console.log(
+      JSON.stringify({ file: cssPath, energyFile: energyPath, themes: Object.keys(themes), results }, null, 2),
+    );
   } else {
     const rel = cssPath.replace(ROOT + '/', '');
-    console.log(`Contraste WCAG 2.x — ${rel} — temas: ${Object.keys(themes).join(', ')}\n`);
+    const relEnergy = energyPath.replace(ROOT + '/', '');
+    console.log(`Contraste WCAG 2.x — ${rel} + ${relEnergy} — temas: ${Object.keys(themes).join(', ')}, energía\n`);
     const pad = (s, n) => String(s).padEnd(n);
     for (const r of results) {
       const mark = r.status === 'pass' ? 'OK  ' : r.status === 'fail' ? 'FALLA' : 'OMITE';

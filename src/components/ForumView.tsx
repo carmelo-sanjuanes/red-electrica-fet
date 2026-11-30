@@ -8,7 +8,7 @@ import type { Notify } from './api';
 import NewThreadForm from './forum/NewThreadForm';
 import ThreadDetail from './forum/ThreadDetail';
 import ThreadList from './forum/ThreadList';
-import type { CategoryFilter, ForumSort } from './forum/ThreadList';
+import type { CategoryFilter, ForumSort, StatusFilter } from './forum/ThreadList';
 import { FORUM_CATEGORIES } from './forum/forumShared';
 import '../styles/features.css';
 
@@ -34,6 +34,7 @@ export default function ForumView({
   const [categories, setCategories] = useState<ForumCategory[]>(FORUM_CATEGORIES);
   const [category, setCategory] = useState<CategoryFilter>('todas');
   const [sort, setSort] = useState<ForumSort>('recent');
+  const [status, setStatus] = useState<StatusFilter>('todas');
   const [q, setQ] = useState('');
   const [composing, setComposing] = useState(false);
   const askRef = useRef<HTMLButtonElement>(null);
@@ -101,7 +102,8 @@ export default function ForumView({
           </h1>
           <p className="view-subtitle">
             Preguntas y respuestas entre colegas sobre RETIE, RETILAP, CREG, puesta a tierra, protecciones y
-            fotovoltaica. Los docentes marcan las respuestas técnicas validadas.
+            fotovoltaica. Los docentes marcan las respuestas técnicas validadas y quien pregunta marca la que resolvió
+            su duda.
           </p>
         </div>
         {!composing && (
@@ -133,9 +135,11 @@ export default function ForumView({
         categories={categories}
         category={category}
         sort={sort}
+        status={status}
         q={q}
         onCategory={setCategory}
         onSort={setSort}
+        onStatus={setStatus}
         onQuery={setQ}
         onOpenThread={(id) => onOpenThread(id)}
       />

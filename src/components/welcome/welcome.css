@@ -15,3 +15,40 @@
 .welcome-avatar {
   background: var(--navy);
 }
+
+.table-scroll {
+  overflow-x: auto;
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.key-dates {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: calc(13.5px * var(--text-scale));
+}
+.key-dates th,
+.key-dates td {
+  padding: 9px 12px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+}
+.key-dates thead th {
+  background: var(--blue-softer);
+  color: var(--text);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.key-dates tbody th {
+  font-weight: 600;
+  color: var(--text);
+  min-width: 180px;
+}
+.key-dates td {
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+.key-dates tbody tr:last-child > * {
+  border-bottom: 0;
+}

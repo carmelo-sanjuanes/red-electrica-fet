@@ -10,6 +10,7 @@ import ReadAloudButton from './voice/ReadAloudButton';
 import { appendDictation } from '../lib/voice/glossary';
 import type { ViewId } from '../lib/router/routes';
 import { WelcomeGuide } from './welcome/WelcomeGuide';
+import { PinnedNotices } from './welcome/PinnedNotices';
 import '../styles/features.css';
 import PostMediaView from './media/PostMediaView';
 
@@ -318,8 +319,9 @@ export default function FeedView({
             <div className="skeleton" />
           </>
         )}
+        {!busyLoading && !failed && (filter === 'todo' || filter === 'evento') && <PinnedNotices />}
         {!busyLoading && !failed && filter === 'todo' && <WelcomeGuide onCompose={onCompose} onNavigate={onNavigate} />}
-        {!loading && !failed && filter !== 'todo' && visible.length === 0 && (
+        {!loading && !failed && filter !== 'todo' && filter !== 'evento' && visible.length === 0 && (
           <div className="empty">
             <Newspaper size={36} aria-hidden="true" />
             <p>Todavía no hay publicaciones en este tema.</p>

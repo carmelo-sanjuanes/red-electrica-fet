@@ -174,12 +174,13 @@ export const ROLE_LABEL: Record<MemberRole, string> = {
   contratista: 'Contratista',
 };
 
+/** Clases de insignia por rol (colores en src/styles/energia.css; contraste en scripts/check-contrast.mjs). */
 export const ROLE_BADGE: Record<MemberRole, string> = {
-  estudiante: 'badge-blue',
-  egresado: 'badge-green',
-  docente: 'badge-navy',
-  empresa: 'badge-amber',
-  contratista: 'badge',
+  estudiante: 'badge-role-estudiante',
+  egresado: 'badge-role-egresado',
+  docente: 'badge-role-docente',
+  empresa: 'badge-role-empresa',
+  contratista: 'badge-role-contratista',
 };
 
 export const POST_CATEGORY_LABEL: Record<PostCategory, string> = {

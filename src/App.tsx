@@ -24,6 +24,7 @@ import type { SearchHit } from './components/shell/SearchBox';
 import { VIEW_TITLE, documentTitle, toHash, useHashRoute } from './lib/router';
 import type { Route, ViewId } from './lib/router';
 import { usePrefs } from './lib/prefs';
+import { ORGANIZER } from './lib/organizer';
 
 interface ComposerState {
   open: boolean;
@@ -596,6 +597,7 @@ export default function App() {
           onDelete={deletePost}
           onMessage={openDM}
           onRequireAuth={onRequireAuth}
+          onNavigate={navigate}
         />
       );
   }
@@ -661,7 +663,8 @@ export default function App() {
                     postularte, ingresa o crea tu cuenta gratis.
                   </p>
                   <p className="welcome-text small">
-                    Es una iniciativa independiente de la comunidad: no es un sitio oficial de la FET.
+                    Una iniciativa independiente de {ORGANIZER.company}, liderada por {ORGANIZER.lead}. No es un sitio
+                    oficial de la FET.
                   </p>
                 </div>
                 <div className="row wrap">

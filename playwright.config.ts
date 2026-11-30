@@ -45,6 +45,7 @@ export default defineConfig({
           PORT: String(PORT),
           DB_PATH,
           NODE_ENV: 'test',
+          EXAMPLE_DATA: '1',
           SESSION_COOKIE_SECURE: 'false',
         },
       },

@@ -133,6 +133,7 @@ describe('AuthDialog', () => {
     expect(screen.getByLabelText(/autorizo/i)).toHaveAccessibleDescription(/datos personales/);
     await user.click(screen.getByRole('button', { name: /leer el aviso de privacidad/i }));
     expect(screen.getByRole('region', { name: /aviso de privacidad/i })).toHaveTextContent(/revisión jurídica/);
+    expect(screen.getByRole('region', { name: /aviso de privacidad/i })).toHaveTextContent(/NIT 813008121-9/);
   });
 
   it('ingresa con el servidor y entrega el usuario', async () => {

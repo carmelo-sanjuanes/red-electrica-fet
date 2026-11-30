@@ -306,6 +306,10 @@ const FLOWS: Record<ComposerKind, Question[]> = {
   ],
 };
 
+/** En la demo de GitHub Pages todo se guarda solo en el navegador: no decir que otros ya lo ven. */
+const IS_DEMO = import.meta.env.VITE_DEMO === '1';
+const DEMO_SUCCESS_COPY = 'Esta versión de prueba guarda todo solo en este navegador: por ahora nadie más puede verlo.';
+
 const SUCCESS_COPY: Record<ComposerKind, string> = {
   post: 'Tu publicación ya está en Noticias.',
   empleo: 'Tu vacante ya está visible en Empleos.',
@@ -892,10 +896,10 @@ function ComposerDialog({
               <CheckCircle2 size={38} aria-hidden="true" />
             </span>
             <h2 id="composer-q" className="composer-question">
-              ¡Listo, ya está publicado!
+              {IS_DEMO ? '¡Listo, quedó guardado!' : '¡Listo, ya está publicado!'}
             </h2>
             <p className="composer-hint" style={{ marginTop: -6 }}>
-              {SUCCESS_COPY[kind]}
+              {IS_DEMO ? DEMO_SUCCESS_COPY : SUCCESS_COPY[kind]}
             </p>
           </div>
         )}

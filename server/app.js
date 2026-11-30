@@ -77,7 +77,12 @@ export function createApp(options = {}) {
   app.use('/api', devCors({ isProd }));
   app.use(cookieParser());
   app.use('/api', csrfGuard({ isProd, allowedOrigins }));
-  app.use(express.json({ limit: '100kb' }));
+  // Las publicaciones pueden traer fotos y videos (data: URL): solo esa ruta admite cuerpos grandes.
+  const smallJson = express.json({ limit: '100kb' });
+  const mediaJson = express.json({ limit: '32mb' });
+  app.use((req, res, next) =>
+    req.method === 'POST' && /^\/api\/posts\/?$/.test(req.path) ? mediaJson(req, res, next) : smallJson(req, res, next),
+  );
   const writes = writeLimiter(rateLimits.write ?? 120);
   app.use('/api', (req, res, next) =>
     /^\/auth\/(login|register)\/?$/.test(req.path) ? next() : writes(req, res, next),

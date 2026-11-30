@@ -36,6 +36,12 @@ export interface Comment {
   createdAt: string;
 }
 
+/** Foto, video subido o video enlazado de una publicación. La primera foto hace de portada. */
+export type PostMedia =
+  | { kind: 'image'; src: string; alt?: string }
+  | { kind: 'video'; src: string; alt?: string }
+  | { kind: 'youtube' | 'vimeo'; id: string };
+
 export interface Post {
   id: string;
   authorId: string;
@@ -43,6 +49,8 @@ export interface Post {
   title: string;
   body: string;
   tags: string[];
+  /** Puede faltar en datos antiguos. */
+  media?: PostMedia[];
   likes: number;
   likedBy: string[];
   comments: Comment[];
@@ -133,6 +141,7 @@ export interface CreatePostPayload {
   title: string;
   body: string;
   tags?: string[];
+  media?: PostMedia[];
 }
 
 export interface LikePayload {

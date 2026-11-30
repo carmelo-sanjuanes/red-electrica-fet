@@ -29,6 +29,8 @@ import { ApiRequestError, api, errorText, isAuthError, longDate, splitTags } fro
 import DictationButton from './voice/DictationButton';
 import { appendDictation } from '../lib/voice/glossary';
 import { useModalDialog } from './shell/useModalDialog';
+import MediaPicker from './media/MediaPicker';
+import { describeMedia, parseMediaAnswer } from './media/mediaUtils';
 import '../styles/features.css';
 
 export type ComposerKind = 'post' | 'empleo' | 'oferta' | 'demanda' | 'course' | 'ad';
@@ -59,7 +61,7 @@ interface Question {
   key: string;
   question: string;
   hint?: string;
-  type: 'text' | 'textarea' | 'choice' | 'number' | 'date' | 'url';
+  type: 'text' | 'textarea' | 'choice' | 'number' | 'date' | 'url' | 'media';
   placeholder?: string;
   options?: Option[];
   optional?: boolean;
@@ -153,7 +155,7 @@ const FLOWS: Record<ComposerKind, Question[]> = {
       label: 'Tema',
       options: [
         { value: 'noticia', label: 'Noticia del sector' },
-        { value: 'anuncio-fet', label: 'Anuncio de la FET' },
+        { value: 'anuncio-fet', label: 'Anuncio de la comunidad', sub: 'Solo docentes o moderación' },
         { value: 'retie-creg', label: 'RETIE / CREG', sub: 'Regulación y normativa' },
         { value: 'renovables', label: 'Energías renovables' },
         { value: 'evento', label: 'Evento' },
@@ -172,6 +174,14 @@ const FLOWS: Record<ComposerKind, Question[]> = {
       hint: 'Escríbelo con tus palabras. Si compartes una noticia, incluye el enlace a la fuente.',
       type: 'textarea',
       label: 'Contenido',
+    },
+    {
+      key: 'media',
+      question: '¿Quieres agregar fotos o videos?',
+      hint: 'Fotos, imágenes, gráficos o un video. La primera foto será la portada.',
+      type: 'media',
+      optional: true,
+      label: 'Fotos y videos',
     },
     {
       key: 'tags',
@@ -311,6 +321,7 @@ function displayValue(q: Question, value: string): string {
   if (!value) return 'Sin especificar';
   if (q.type === 'choice') return q.options?.find((o) => o.value === value)?.label ?? value;
   if (q.type === 'date') return longDate(value);
+  if (q.type === 'media') return describeMedia(parseMediaAnswer(value));
   if (q.key === 'hours') return `${value} horas`;
   return value;
 }
@@ -325,6 +336,7 @@ function buildRequest(kind: ComposerKind, a: Record<string, string>): { path: st
         title: v('title'),
         body: v('body'),
         tags: splitTags(v('tags')),
+        media: parseMediaAnswer(a.media),
       };
       return { path: '/api/posts', body };
     }
@@ -381,7 +393,7 @@ export function canCompose(kind: ComposerKind, me: Member | null): boolean {
   return true;
 }
 
-/** "Anuncio de la FET" solo lo publican docentes o la moderación (el servidor también lo exige). */
+/** "Anuncio de la comunidad" solo lo publican docentes o la moderación (el servidor también lo exige). */
 function visibleQuestion(q: Question, me: Member | null): Question {
   if (q.key !== 'category' || !q.options) return q;
   const canAnnounce = !!me && (me.role === 'docente' || me.isModerator);
@@ -394,7 +406,7 @@ const DENIED_COPY: Partial<Record<ComposerKind, string>> = {
 };
 
 function maxLengthFor(kind: ComposerKind, q: Question): number | undefined {
-  if (q.type === 'number' || q.type === 'date' || q.type === 'choice') return undefined;
+  if (q.type === 'number' || q.type === 'date' || q.type === 'choice' || q.type === 'media') return undefined;
   if (q.type === 'textarea') return kind === 'ad' ? 500 : 5000;
   if (q.key === 'title') return 140;
   if (q.key === 'cta') return 40;
@@ -430,7 +442,7 @@ function QuestionStage({ kind, question, initialValue, selected, serverError, on
   useEffect(() => {
     const t = window.setTimeout(() => {
       if (fieldRef.current) fieldRef.current.focus();
-      else stageRef.current?.querySelector<HTMLElement>('.choice')?.focus();
+      else stageRef.current?.querySelector<HTMLElement>('.choice, .media-picker button')?.focus();
     }, 60);
     return () => window.clearTimeout(t);
   }, []);
@@ -481,7 +493,25 @@ function QuestionStage({ kind, question, initialValue, selected, serverError, on
         </p>
       )}
 
-      {question.type === 'choice' ? (
+      {question.type === 'media' ? (
+        <>
+          <MediaPicker
+            value={parseMediaAnswer(draft)}
+            onChange={(items) => setDraft(items.length ? JSON.stringify(items) : '')}
+          />
+          {serverError && draft === initialValue && (
+            <p className="field-error" role="alert">
+              {serverError}
+            </p>
+          )}
+          <div className="composer-foot">
+            <button type="submit" className="btn btn-primary">
+              Continuar
+              <ArrowRight size={18} aria-hidden="true" />
+            </button>
+          </div>
+        </>
+      ) : question.type === 'choice' ? (
         <div className="composer-choices" role="group" aria-labelledby="composer-q">
           {question.options?.map((o) => (
             <button

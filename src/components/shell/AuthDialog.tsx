@@ -329,7 +329,7 @@ function AuthDialogInner({ initialTab = 'login', reason, onClose, onAuthenticate
                     ))}
                   </select>
                   <p id={`${id('role')}-hint`} className="field-hint">
-                    El rol docente lo asigna la moderación de la comunidad tras verificar tu vinculación con la FET.
+                    El rol docente lo asigna la moderación de la comunidad después de verificarlo.
                   </p>
                   <FieldError id={id('role')} error={errors.role} />
                 </div>
@@ -371,8 +371,8 @@ function AuthDialogInner({ initialTab = 'login', reason, onClose, onAuthenticate
                       {...fieldErrorProps(id('consent'), errors.consent)}
                     />
                     <label htmlFor={id('consent')}>
-                      Autorizo a la FET el tratamiento de mis datos personales conforme a la Ley 1581 de 2012 y al aviso
-                      de privacidad.
+                      Autorizo a los administradores de la Comunidad Eléctrica FET el tratamiento de mis datos
+                      personales conforme a la Ley 1581 de 2012 y al aviso de privacidad.
                       <span className="field-req" aria-hidden="true">
                         {' '}
                         *

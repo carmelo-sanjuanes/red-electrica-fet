@@ -179,11 +179,68 @@ export const updateProfileSchema = z
 
 // ---- Publicaciones ----
 
+// ---- Fotos, videos y elementos gráficos de las publicaciones ----
+
+export const MEDIA_LIMITS = {
+  items: 8,
+  /** Longitud máxima del data: URL de una imagen (≈ 2,2 MB de archivo; el cliente la comprime antes). */
+  imageChars: 3_000_000,
+  /** Longitud máxima del data: URL de un video subido (≈ 15 MB de archivo). */
+  videoChars: 20_500_000,
+  /** Suma de todos los elementos de una publicación. */
+  totalChars: 30_000_000,
+};
+
+const IMAGE_DATA_RE = /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+const VIDEO_DATA_RE = /^data:video\/(mp4|webm);base64,[A-Za-z0-9+/=]+$/;
+const HTTPS_RE = /^https:\/\/[^\s"'<>]+$/;
+
+const mediaSchema = z.discriminatedUnion(
+  'kind',
+  [
+    z.object({
+      kind: z.literal('image'),
+      src: z
+        .string()
+        .max(MEDIA_LIMITS.imageChars, 'Una imagen es demasiado grande (máximo 2 MB)')
+        .refine((s) => IMAGE_DATA_RE.test(s) || (s.length <= 1000 && HTTPS_RE.test(s)), {
+          message: 'La imagen debe ser JPG, PNG, WebP o GIF',
+        }),
+      alt: optionalText('La descripción de la imagen', 200),
+    }),
+    z.object({
+      kind: z.literal('video'),
+      src: z
+        .string()
+        .max(MEDIA_LIMITS.videoChars, 'Un video es demasiado grande (máximo 15 MB)')
+        .refine((s) => VIDEO_DATA_RE.test(s) || (s.length <= 1000 && HTTPS_RE.test(s)), {
+          message: 'El video debe ser MP4 o WebM',
+        }),
+      alt: optionalText('La descripción del video', 200),
+    }),
+    z.object({
+      kind: z.enum(['youtube', 'vimeo']),
+      id: z.string().regex(/^[\w-]{6,20}$/, 'El enlace del video no es válido'),
+    }),
+  ],
+  { error: 'Elemento multimedia no válido' },
+);
+
+const mediaList = () =>
+  z
+    .array(mediaSchema)
+    .max(MEDIA_LIMITS.items, `Máximo ${MEDIA_LIMITS.items} fotos o videos por publicación`)
+    .default([])
+    .refine((items) => items.reduce((n, m) => n + (m.src?.length ?? 0), 0) <= MEDIA_LIMITS.totalChars, {
+      message: 'Las fotos y videos suman demasiado peso. Quita alguno e inténtalo de nuevo.',
+    });
+
 export const createPostSchema = z.object({
   category: optionalOneOf('La categoría', POST_CATEGORIES).default('noticia'),
   title: text('El título', LIMITS.title),
   body: text('El contenido', LIMITS.body),
   tags: tags(),
+  media: mediaList(),
 });
 
 export const createCommentSchema = z.object({ text: text('El comentario', LIMITS.comment) });
@@ -248,7 +305,7 @@ export const createCourseSchema = z.object({
   level: optionalOneOf('El nivel', LEVELS).default('básico'),
   price: optionalText('El precio', LIMITS.short).default('Por definir'),
   startDate: isoDate('La fecha de inicio'),
-  certification: optionalText('La certificación', LIMITS.title).default('Certificado de asistencia FET'),
+  certification: optionalText('La certificación', LIMITS.title).default('Constancia de asistencia'),
   capacity: positiveInt('El cupo', 10000).default(30),
 });
 

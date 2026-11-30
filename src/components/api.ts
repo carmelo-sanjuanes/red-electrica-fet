@@ -184,7 +184,7 @@ export const ROLE_BADGE: Record<MemberRole, string> = {
 
 export const POST_CATEGORY_LABEL: Record<PostCategory, string> = {
   noticia: 'Noticia',
-  'anuncio-fet': 'Anuncio FET',
+  'anuncio-fet': 'Anuncio',
   'retie-creg': 'RETIE / CREG',
   renovables: 'Renovables',
   evento: 'Evento',

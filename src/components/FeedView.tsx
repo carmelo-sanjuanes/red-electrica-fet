@@ -9,6 +9,7 @@ import DictationButton from './voice/DictationButton';
 import ReadAloudButton from './voice/ReadAloudButton';
 import { appendDictation } from '../lib/voice/glossary';
 import '../styles/features.css';
+import PostMediaView from './media/PostMediaView';
 
 interface FeedViewProps {
   posts: Post[];
@@ -34,7 +35,7 @@ type Filter = 'todo' | PostCategory;
 
 const FILTERS: { id: Filter; label: string }[] = [
   { id: 'todo', label: 'Todo' },
-  { id: 'anuncio-fet', label: 'Anuncios FET' },
+  { id: 'anuncio-fet', label: 'Anuncios' },
   { id: 'noticia', label: 'Noticias' },
   { id: 'retie-creg', label: 'RETIE / CREG' },
   { id: 'renovables', label: 'Renovables' },
@@ -97,6 +98,7 @@ function PostCard({
         {post.title}
       </h2>
       <p className="post-body">{post.body}</p>
+      {post.media && post.media.length > 0 && <PostMediaView media={post.media} title={post.title} />}
 
       {post.tags.length > 0 && (
         <div className="post-tags">
@@ -262,7 +264,7 @@ export default function FeedView({
             Noticias y actualizaciones
           </h1>
           <p className="view-subtitle">
-            Lo último de la FET, la regulación del sector, las energías renovables y los eventos de la comunidad.
+            Lo último de la comunidad, la regulación del sector, las energías renovables y los eventos.
           </p>
         </div>
       </header>

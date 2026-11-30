@@ -127,6 +127,7 @@ export default function Sidebar({ view, onNavigate, onCompose, me, checkingSessi
 
       <div className="sidebar-footer">
         <AccountMenu me={me} checking={checkingSession} variant="full" placement="up" {...account} />
+        <p className="sidebar-disclaimer">Iniciativa independiente. No es un sitio oficial de la FET.</p>
       </div>
     </aside>
   );

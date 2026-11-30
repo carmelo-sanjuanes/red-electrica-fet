@@ -1,11 +1,11 @@
 // Modo demostración: la API de server/ corre dentro del navegador (sql.js + rutas reales),
 // para publicar la app en un hosting estático como GitHub Pages sin servidor propio.
-// Los datos viven solo en el navegador de cada visitante (localStorage).
+// Los datos viven solo en el navegador de cada visitante: la base en IndexedDB (cabe más que en
+// localStorage, necesario para fotos y videos) y la sesión en localStorage.
 import initSqlJs from 'sql.js/dist/sql-wasm.js';
 import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url';
 import Database, { setSqlJs, setWriteListener } from './shims/better-sqlite3.js';
 import { Router } from './shims/express.js';
-import { DemoBuffer } from './shims/buffer.js';
 import { createSessionStore, sessionMiddleware, SESSION_COOKIE } from '../server/auth.js';
 import { migrate } from '../server/db.js';
 import { HttpError } from '../server/util.js';
@@ -16,8 +16,10 @@ import { adRoutes, courseRoutes, jobRoutes } from '../server/routes/marketplace.
 import { forumRoutes } from '../server/routes/forum.js';
 import { reportRoutes, searchRoutes } from '../server/routes/moderation.js';
 
-const DB_KEY = 'rfet-demo-db-v2';
+const DB_KEY = 'db-v3';
 const COOKIE_KEY = 'rfet-demo-sid';
+/** Versiones anteriores guardadas en localStorage (con datos de ejemplo): se borran al arrancar. */
+const OLD_KEYS = ['rfet-demo-db-v1', 'rfet-demo-db-v2'];
 
 const storage = {
   get(key) {
@@ -37,10 +39,48 @@ const storage = {
   },
 };
 
+// ---- IndexedDB (con respaldo en memoria si el navegador no lo permite) ----
+
+let idbPromise = null;
+function openIdb() {
+  idbPromise ??= new Promise((resolve) => {
+    try {
+      const req = indexedDB.open('comunidad-electrica-fet', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('kv');
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+      req.onblocked = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+  return idbPromise;
+}
+
+async function idb(mode, fn) {
+  const conn = await openIdb();
+  if (!conn) return undefined;
+  return new Promise((resolve) => {
+    try {
+      const tx = conn.transaction('kv', mode);
+      const req = fn(tx.objectStore('kv'));
+      tx.oncomplete = () => resolve(req?.result);
+      tx.onerror = () => resolve(undefined);
+      tx.onabort = () => resolve(undefined);
+    } catch {
+      resolve(undefined);
+    }
+  });
+}
+
+const loadDb = () => idb('readonly', (store) => store.get(DB_KEY));
+const saveDb = (bytes) => idb('readwrite', (store) => store.put(bytes, DB_KEY));
+const clearDb = () => idb('readwrite', (store) => store.delete(DB_KEY));
+
 let saveTimer = null;
 function scheduleSave(db) {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => storage.set(DB_KEY, DemoBuffer.from(db.serialize()).toString('base64')), 400);
+  saveTimer = setTimeout(() => saveDb(db.serialize()), 400);
 }
 
 /**
@@ -65,14 +105,15 @@ const passThrough = (_req, _res, next) => next();
 
 async function boot() {
   setSqlJs(await initSqlJs({ locateFile: () => wasmUrl }));
-  const saved = storage.get(DB_KEY);
+  OLD_KEYS.forEach((key) => storage.set(key, null));
+  const saved = await loadDb();
   let db;
   try {
-    db = new Database(':memory:', saved ? { data: DemoBuffer.from(saved, 'base64') } : {});
+    db = new Database(':memory:', saved instanceof Uint8Array ? { data: saved } : {});
     db.pragma('foreign_keys = ON');
     migrate(db);
   } catch {
-    storage.set(DB_KEY, null);
+    await clearDb();
     db = new Database(':memory:');
     db.pragma('foreign_keys = ON');
     migrate(db);
@@ -190,7 +231,7 @@ export async function demoFetch(path, init = {}) {
 }
 
 /** Borra los datos de la demostración y vuelve al estado inicial. */
-export function resetDemo() {
-  storage.set(DB_KEY, null);
+export async function resetDemo() {
+  await clearDb();
   storage.set(COOKIE_KEY, null);
 }

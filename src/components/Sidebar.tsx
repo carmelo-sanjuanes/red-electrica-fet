@@ -15,6 +15,7 @@ import type { ViewId } from '../lib/router';
 import { VIEW_SLUG } from '../lib/router';
 import AccountMenu from './shell/AccountMenu';
 import type { AccountActions } from './shell/AccountMenu';
+import { ORGANIZER } from '../lib/organizer';
 
 export type { ViewId };
 
@@ -127,7 +128,7 @@ export default function Sidebar({ view, onNavigate, onCompose, me, checkingSessi
 
       <div className="sidebar-footer">
         <AccountMenu me={me} checking={checkingSession} variant="full" placement="up" {...account} />
-        <p className="sidebar-disclaimer">Iniciativa independiente. No es un sitio oficial de la FET.</p>
+        <p className="sidebar-disclaimer">Una iniciativa de {ORGANIZER.company}. No es un sitio oficial de la FET.</p>
       </div>
     </aside>
   );

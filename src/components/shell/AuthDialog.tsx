@@ -6,6 +6,7 @@ import { ApiRequestError, api, errorText } from '../api';
 import { useModalDialog } from './useModalDialog';
 import { FieldError, TextField, fieldErrorProps } from './FormField';
 import PrivacyNotice from './PrivacyNotice';
+import { ORGANIZER } from '../../lib/organizer';
 
 /**
  * Nota de cuentas de demostración: solo en desarrollo local, donde existen los miembros semilla.
@@ -371,8 +372,8 @@ function AuthDialogInner({ initialTab = 'login', reason, onClose, onAuthenticate
                       {...fieldErrorProps(id('consent'), errors.consent)}
                     />
                     <label htmlFor={id('consent')}>
-                      Autorizo a los administradores de la Comunidad Eléctrica FET el tratamiento de mis datos
-                      personales conforme a la Ley 1581 de 2012 y al aviso de privacidad.
+                      Autorizo a {ORGANIZER.company}, que administra la Comunidad Eléctrica FET, el tratamiento de mis
+                      datos personales conforme a la Ley 1581 de 2012 y al aviso de privacidad.
                       <span className="field-req" aria-hidden="true">
                         {' '}
                         *

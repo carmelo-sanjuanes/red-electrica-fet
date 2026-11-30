@@ -1,8 +1,9 @@
-// Publicaciones fijas de bienvenida del «Equipo de la Comunidad», con ilustraciones propias.
+// Publicaciones fijas de bienvenida de Carmelo Sanjuanes Medina (INGELEC GROUP SAS BIC), con ilustraciones propias.
 // Son textos de orientación sobre la app (no noticias ni datos inventados) y no se guardan en la base.
 import type { ReactNode } from 'react';
 import type { ViewId } from '../../lib/router/routes';
 import './welcome.css';
+import { ORGANIZER } from '../../lib/organizer';
 
 interface WelcomeGuideProps {
   onCompose: () => void;
@@ -97,7 +98,9 @@ export function WelcomeGuide({ onCompose, onNavigate }: WelcomeGuideProps) {
       art: <MediaArt />,
       title: 'Bienvenido a la Comunidad Eléctrica FET',
       text:
-        'Este es un espacio independiente para estudiantes, egresados, docentes, empresas y contratistas del sector eléctrico. ' +
+        'Este es un espacio independiente, creado por ' +
+        ORGANIZER.company +
+        ', para estudiantes, egresados, docentes, empresas y contratistas del sector eléctrico. ' +
         'Aquí puedes publicar noticias, eventos o avances de tus proyectos con fotos, una galería, un video corto o un enlace de YouTube.',
       action: 'Hacer una publicación',
       onClick: onCompose,
@@ -129,8 +132,8 @@ export function WelcomeGuide({ onCompose, onNavigate }: WelcomeGuideProps) {
           <div className="post-head">
             <TeamAvatar />
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div className="post-author">Equipo de la Comunidad</div>
-              <div className="post-sub">Publicación fija</div>
+              <div className="post-author">{ORGANIZER.lead}</div>
+              <div className="post-sub">{ORGANIZER.company} · Publicación fija</div>
             </div>
             <span className="badge badge-amber">Fijado</span>
           </div>

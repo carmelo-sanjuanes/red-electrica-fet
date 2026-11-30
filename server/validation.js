@@ -383,7 +383,11 @@ export const forumThreadsQuerySchema = z.object({
   category: optionalOneOf('La categoría', FORUM_CATEGORIES),
   q: optionalText('La búsqueda', 100),
   sort: optionalOneOf('El orden', ['recent', 'top']).default('recent'),
+  status: optionalOneOf('El estado', ['sin-respuesta', 'resueltas']),
 });
+
+/** Marca la respuesta que resolvió la duda del autor del hilo. */
+export const solvedReplySchema = z.object({ replyId: id('La respuesta') });
 
 export const createThreadSchema = z.object({
   category: oneOf('La categoría', FORUM_CATEGORIES),

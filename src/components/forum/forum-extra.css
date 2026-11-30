@@ -1,0 +1,54 @@
+/* Foros: «Resuelta», «Seguir hilo» y novedades de hilos seguidos. Usa los tokens de theme.css. */
+
+.solved-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--navy);
+  background: var(--white);
+  color: var(--navy);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.solved-badge svg {
+  flex-shrink: 0;
+}
+
+.reply-card.is-solved:not(.is-validated) {
+  border: 2px solid var(--navy);
+}
+
+.solved-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--text-soft);
+}
+
+.follow-btn[aria-pressed='true'] {
+  border-color: var(--navy);
+  font-weight: 700;
+}
+
+/* Contador de novedades: texto + forma de píldora, nunca solo color. */
+.new-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--amber-soft);
+  color: var(--amber-strong);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+}

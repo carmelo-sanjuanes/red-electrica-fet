@@ -310,6 +310,10 @@ export interface ForumThread {
   myVote: VoteValue | null;
   /** Tiene una "Respuesta Técnica Validada". */
   hasValidated: boolean;
+  /** Respuesta que el autor marcó como «la que resolvió mi duda»; null si sigue abierta. */
+  solvedReplyId: string | null;
+  /** La persona de la sesión sigue el hilo; null sin sesión. */
+  following: boolean | null;
   lastActivityAt: string;
   createdAt: string;
   updatedAt: string;
@@ -333,6 +337,24 @@ export interface ForumReply {
 export interface ForumThreadDetail {
   thread: ForumThread;
   replies: ForumReply[];
+}
+
+/** GET /api/forum/following: hilos seguidos con respuestas nuevas desde la última visita. */
+export interface FollowedThread extends ForumThread {
+  /** Respuestas de otras personas publicadas después de la última visita. */
+  newReplies: number;
+  lastSeenAt: string;
+}
+
+/** POST/DELETE /api/forum/threads/:id/follow. */
+export interface FollowResponse {
+  threadId: string;
+  following: boolean;
+}
+
+/** POST /api/forum/threads/:id/solved (DELETE sin cuerpo quita la marca). */
+export interface SolvedReplyPayload {
+  replyId: string;
 }
 
 export interface CreateThreadPayload {

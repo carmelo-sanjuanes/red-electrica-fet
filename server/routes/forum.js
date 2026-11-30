@@ -1,7 +1,7 @@
 // /api/forum: foros técnicos con votos y "Respuesta Técnica Validada".
 import { Router } from 'express';
 import { isModerator, requireAuth } from '../auth.js';
-import { getThreadDetail, serializeThreads } from '../models.js';
+import { followThread, getFollowedThreads, getThreadDetail, markThreadSeen, serializeThreads } from '../models.js';
 import { forbidden, newId, normalizeText, notFound, now } from '../util.js';
 import {
   FORUM_CATEGORIES,
@@ -9,10 +9,14 @@ import {
   createThreadSchema,
   forumThreadsQuerySchema,
   parse,
+  solvedReplySchema,
   voteSchema,
 } from '../validation.js';
 
 export const canValidate = (user) => Boolean(user) && (user.role === 'docente' || isModerator(user));
+
+/** Marcar «Resuelta» le corresponde al autor del hilo; la moderación puede corregirlo. */
+export const canMarkSolved = (user, thread) => Boolean(user) && (user.id === thread.author_id || isModerator(user));
 
 /** Coincide si todas las palabras de la consulta aparecen (sin tildes ni mayúsculas). */
 export function matchesQuery(haystackParts, q) {
@@ -36,14 +40,23 @@ export function forumRoutes({ db }) {
           .all(q.category)
       : db.prepare('SELECT * FROM forum_threads ORDER BY created_at DESC, rowid DESC').all();
     if (q.q) rows = rows.filter((t) => matchesQuery([t.title, t.body, t.tags], q.q));
+    if (q.status === 'resueltas') rows = rows.filter((t) => t.solved_reply_id);
     let threads = serializeThreads(db, rows, req.user?.id);
+    if (q.status === 'sin-respuesta') threads = threads.filter((t) => t.replyCount === 0);
     if (q.sort === 'top') threads = threads.sort((a, b) => b.score - a.score || b.createdAt.localeCompare(a.createdAt));
     res.json(threads);
+  });
+
+  /** Hilos que sigue la persona, con el número de respuestas nuevas desde su última visita. */
+  r.get('/following', requireAuth, (req, res) => {
+    res.json(getFollowedThreads(db, req.user.id));
   });
 
   r.get('/threads/:id', (req, res) => {
     const detail = getThreadDetail(db, req.params.id, req.user?.id);
     if (!detail) throw notFound('Hilo no encontrado');
+    // Abrir un hilo seguido cuenta como visita: sus respuestas dejan de ser «nuevas».
+    if (req.user && detail.thread.following) markThreadSeen(db, req.user.id, detail.thread.id, now());
     res.json(detail);
   });
 
@@ -55,6 +68,7 @@ export function forumRoutes({ db }) {
       `INSERT INTO forum_threads (id, category, title, body, tags, author_id, created_at, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(id, d.category, d.title, d.body, JSON.stringify(d.tags), req.user.id, t, t);
+    followThread(db, req.user.id, id, t);
     res.status(201).json(getThreadDetail(db, id, req.user.id).thread);
   });
 
@@ -72,8 +86,46 @@ export function forumRoutes({ db }) {
         t,
       );
       db.prepare('UPDATE forum_threads SET updated_at = ? WHERE id = ?').run(t, thread.id);
+      followThread(db, req.user.id, thread.id, t);
     })();
     res.status(201).json(getThreadDetail(db, thread.id, req.user.id));
+  });
+
+  /** Marca la respuesta que resolvió la duda (una por hilo; reemplaza la anterior). */
+  r.post('/threads/:id/solved', requireAuth, (req, res) => {
+    const thread = db.prepare('SELECT id, author_id FROM forum_threads WHERE id = ?').get(req.params.id);
+    if (!thread) throw notFound('Hilo no encontrado');
+    if (!canMarkSolved(req.user, thread))
+      throw forbidden('Solo quien hizo la pregunta o la moderación pueden marcarla como resuelta');
+    const d = parse(solvedReplySchema, req.body);
+    const reply = db.prepare('SELECT id FROM forum_replies WHERE id = ? AND thread_id = ?').get(d.replyId, thread.id);
+    if (!reply) throw notFound('Esa respuesta no existe en este hilo');
+    db.prepare('UPDATE forum_threads SET solved_reply_id = ? WHERE id = ?').run(reply.id, thread.id);
+    res.json(getThreadDetail(db, thread.id, req.user.id));
+  });
+
+  /** Quita la marca «Resuelta»: el hilo vuelve a quedar abierto. */
+  r.delete('/threads/:id/solved', requireAuth, (req, res) => {
+    const thread = db.prepare('SELECT id, author_id FROM forum_threads WHERE id = ?').get(req.params.id);
+    if (!thread) throw notFound('Hilo no encontrado');
+    if (!canMarkSolved(req.user, thread))
+      throw forbidden('Solo quien hizo la pregunta o la moderación pueden quitar la marca de resuelta');
+    db.prepare('UPDATE forum_threads SET solved_reply_id = NULL WHERE id = ?').run(thread.id);
+    res.json(getThreadDetail(db, thread.id, req.user.id));
+  });
+
+  r.post('/threads/:id/follow', requireAuth, (req, res) => {
+    const thread = db.prepare('SELECT id FROM forum_threads WHERE id = ?').get(req.params.id);
+    if (!thread) throw notFound('Hilo no encontrado');
+    followThread(db, req.user.id, thread.id, now());
+    res.json({ threadId: thread.id, following: true });
+  });
+
+  r.delete('/threads/:id/follow', requireAuth, (req, res) => {
+    const thread = db.prepare('SELECT id FROM forum_threads WHERE id = ?').get(req.params.id);
+    if (!thread) throw notFound('Hilo no encontrado');
+    db.prepare('DELETE FROM forum_follows WHERE member_id = ? AND thread_id = ?').run(req.user.id, thread.id);
+    res.json({ threadId: thread.id, following: false });
   });
 
   r.post('/vote', requireAuth, (req, res) => {

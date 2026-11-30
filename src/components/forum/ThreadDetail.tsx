@@ -1,11 +1,13 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { ArrowLeft, BadgeCheck, MessageSquareText, RefreshCw, Tag } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, CircleCheck, MessageSquareText, RefreshCw, Tag } from 'lucide-react';
 import type {
   CreateReplyPayload,
+  FollowResponse,
   ForumReply,
   ForumThreadDetail,
   Member,
+  SolvedReplyPayload,
   VotePayload,
   VoteResponse,
   VoteValue,
@@ -16,12 +18,15 @@ import Avatar from '../Avatar';
 import DictationButton from '../voice/DictationButton';
 import ReadAloudButton from '../voice/ReadAloudButton';
 import { appendDictation } from '../../lib/voice/glossary';
+import FollowButton from './FollowButton';
 import ReportButton from './ReportButton';
+import SolvedBadge from './SolvedBadge';
 import ValidatedSeal from './ValidatedSeal';
 import VoteButtons from './VoteButtons';
 import {
   FORUM_CATEGORY_BADGE,
   apiFieldErrors,
+  canMarkSolved,
   canValidate,
   categoryLabel,
   plural,
@@ -80,6 +85,8 @@ export default function ThreadDetail({
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [busyVote, setBusyVote] = useState<string | null>(null);
   const [busyValidate, setBusyValidate] = useState<string | null>(null);
+  const [busySolved, setBusySolved] = useState<string | null>(null);
+  const [busyFollow, setBusyFollow] = useState(false);
   const [reply, setReply] = useState('');
   const [replyError, setReplyError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -184,6 +191,59 @@ export default function ThreadDetail({
     }
   }
 
+  async function toggleSolved(r: ForumReply) {
+    if (!me) {
+      onRequireAuth?.();
+      return;
+    }
+    if (!data) return;
+    const wasSolved = data.thread.solvedReplyId === r.id;
+    const path = `/api/forum/threads/${encodeURIComponent(data.thread.id)}/solved`;
+    setBusySolved(r.id);
+    try {
+      const payload: SolvedReplyPayload = { replyId: r.id };
+      const next = wasSolved
+        ? await api.del<ForumThreadDetail>(path)
+        : await api.post<ForumThreadDetail>(path, payload);
+      setData(next);
+      notify(
+        wasSolved
+          ? 'Quitaste la marca: la pregunta vuelve a quedar sin resolver.'
+          : 'Marcaste la pregunta como resuelta con esta respuesta.',
+        'ok',
+      );
+    } catch (err) {
+      handleError(err);
+    } finally {
+      setBusySolved(null);
+    }
+  }
+
+  async function toggleFollow() {
+    if (!me) {
+      onRequireAuth?.();
+      return;
+    }
+    if (!data) return;
+    const before = data;
+    const path = `/api/forum/threads/${encodeURIComponent(before.thread.id)}/follow`;
+    setBusyFollow(true);
+    try {
+      const res = before.thread.following ? await api.del<FollowResponse>(path) : await api.post<FollowResponse>(path);
+      setData({ ...before, thread: { ...before.thread, following: res.following } });
+      notify(
+        res.following
+          ? 'Sigues este hilo: verás sus respuestas nuevas en «Siguiendo».'
+          : 'Dejaste de seguir este hilo.',
+        'ok',
+      );
+    } catch (err) {
+      handleError(err);
+    } finally {
+      setBusyFollow(false);
+    }
+  }
+
   async function submitReply(e: FormEvent) {
     e.preventDefault();
     if (!me) {
@@ -259,10 +319,14 @@ export default function ThreadDetail({
   const author = byId.get(thread.authorId);
   const validated = replies.find((r) => r.validated);
   const iCanValidate = canValidate(me);
+  const iCanMarkSolved = canMarkSolved(me, thread);
+  const iAmAuthor = me?.id === thread.authorId;
+  const solved = replies.find((r) => r.id === thread.solvedReplyId);
   const listenText = [
     thread.title,
     thread.body,
     validated ? `Respuesta técnica validada: ${validated.body}` : '',
+    solved && solved !== validated ? `Respuesta que resolvió la duda: ${solved.body}` : '',
     plural(replies.length, 'respuesta', 'respuestas'),
   ]
     .filter(Boolean)
@@ -289,6 +353,7 @@ export default function ThreadDetail({
                 {categoryLabel(thread.category)}
               </span>
               {thread.hasValidated && <ValidatedSeal short />}
+              {thread.solvedReplyId && <SolvedBadge />}
             </div>
             <h1 id="thread-title" className="view-title" style={{ fontSize: 26, margin: '10px 0 8px' }}>
               {thread.title}
@@ -315,6 +380,7 @@ export default function ThreadDetail({
             )}
             <div className="post-actions">
               <ReadAloudButton text={listenText} label="la pregunta y su respuesta validada" />
+              <FollowButton following={thread.following} busy={busyFollow} onToggle={() => void toggleFollow()} />
               <ReportButton
                 targetType="thread"
                 targetId={thread.id}
@@ -346,10 +412,11 @@ export default function ThreadDetail({
           const ra = byId.get(r.authorId);
           const validator = r.validatedBy ? byId.get(r.validatedBy) : undefined;
           const own = me?.id === r.authorId;
+          const isSolved = thread.solvedReplyId === r.id;
           return (
             <article
               key={r.id}
-              className={`card reply-card${r.validated ? ' is-validated' : ''}`}
+              className={`card reply-card${r.validated ? ' is-validated' : ''}${isSolved ? ' is-solved' : ''}`}
               aria-labelledby={`reply-${r.id}-by`}
             >
               {r.validated && (
@@ -364,6 +431,12 @@ export default function ThreadDetail({
                       </>
                     )}
                   </span>
+                </div>
+              )}
+              {isSolved && (
+                <div className="solved-note">
+                  <SolvedBadge label="Resolvió la duda" />
+                  <span>Marcada como la respuesta que resolvió la duda de quien preguntó</span>
                 </div>
               )}
               <div className="thread-layout">
@@ -408,6 +481,24 @@ export default function ThreadDetail({
                       >
                         <BadgeCheck size={16} aria-hidden="true" />
                         {r.validated ? 'Quitar validación' : 'Marcar como Respuesta Técnica Validada'}
+                      </button>
+                    )}
+                    {iCanMarkSolved && (
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${isSolved ? 'btn-ghost' : 'btn-soft'}`}
+                        data-focus-key={`solved-${r.id}`}
+                        aria-disabled={busySolved === r.id || undefined}
+                        onClick={() => {
+                          if (busySolved !== r.id) void toggleSolved(r);
+                        }}
+                      >
+                        <CircleCheck size={16} aria-hidden="true" />
+                        {isSolved
+                          ? 'Quitar marca de resuelta'
+                          : iAmAuthor
+                            ? 'Marcar como la que resolvió mi duda'
+                            : 'Marcar como la que resolvió la duda'}
                       </button>
                     )}
                     <ReportButton

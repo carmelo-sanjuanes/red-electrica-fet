@@ -11,6 +11,7 @@ import { appendDictation } from '../lib/voice/glossary';
 import type { ViewId } from '../lib/router/routes';
 import { WelcomeGuide } from './welcome/WelcomeGuide';
 import { PinnedNotices } from './welcome/PinnedNotices';
+import SectorNews from './news/SectorNews';
 import '../styles/features.css';
 import PostMediaView from './media/PostMediaView';
 
@@ -320,6 +321,7 @@ export default function FeedView({
           </>
         )}
         {!busyLoading && !failed && (filter === 'todo' || filter === 'evento') && <PinnedNotices />}
+        {!busyLoading && !failed && filter === 'todo' && <SectorNews limit={6} />}
         {!busyLoading && !failed && filter === 'todo' && <WelcomeGuide onCompose={onCompose} onNavigate={onNavigate} />}
         {!loading && !failed && filter !== 'todo' && filter !== 'evento' && visible.length === 0 && (
           <div className="empty">

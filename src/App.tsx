@@ -9,6 +9,7 @@ import type { ChatTarget } from './components/ChatView';
 import MarketplaceView from './components/MarketplaceView';
 import CoursesView from './components/CoursesView';
 import DirectoryView from './components/DirectoryView';
+import ToolsView from './components/tools/ToolsView';
 import ForumView from './components/ForumView';
 import AdsPanel from './components/AdsPanel';
 import ProgressiveComposer from './components/ProgressiveComposer';
@@ -556,6 +557,9 @@ export default function App() {
         />
       );
       break;
+    case 'tools':
+      content = <ToolsView />;
+      break;
     case 'directory':
       content = (
         <DirectoryView
@@ -617,7 +621,7 @@ export default function App() {
       <a href="#contenido" className="skip-link" onClick={skipToContent}>
         Saltar al contenido
       </a>
-      <MobileTopbar {...accountProps} onCompose={() => openComposer()} />
+      <MobileTopbar {...accountProps} onCompose={() => openComposer()} onNavigate={navigate} />
       <div className={`app-shell${showRail ? '' : ' no-rail'}`}>
         <Sidebar view={view} onNavigate={navigate} onCompose={() => openComposer()} {...accountProps} />
         <div className={`app-center${isChat ? ' is-chat' : ''}`}>

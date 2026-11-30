@@ -38,6 +38,8 @@ const thread: ForumThread = {
   score: 12,
   myVote: null,
   hasValidated: true,
+  solvedReplyId: null,
+  following: null,
   lastActivityAt: new Date().toISOString(),
   createdAt: new Date().toISOString(),
   updatedAt: new Date().toISOString(),
@@ -235,5 +237,156 @@ describe('ForumView — detalle de hilo', () => {
   it('informa cuando el hilo no existe', async () => {
     renderForum({ threadId: 'no-existe' });
     expect(await screen.findByRole('heading', { name: 'Esta pregunta no existe o fue eliminada' })).toBeInTheDocument();
+  });
+});
+
+describe('ForumView — resuelta, filtros y seguir', () => {
+  const solvedThread: ForumThread = {
+    ...other,
+    id: 'thread-003',
+    title: 'Cálculo de caída de tensión',
+    solvedReplyId: 'reply-9',
+  };
+
+  function routeFetch(state: { solvedReplyId: string | null; following: boolean }) {
+    fetchMock.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method ?? 'GET';
+      const current = (): ForumThreadDetail => ({
+        thread: { ...thread, solvedReplyId: state.solvedReplyId, following: state.following },
+        replies: [validatedReply, plainReply],
+      });
+      if (url.startsWith('/api/forum/categories')) return jsonResponse(['puesta-a-tierra', 'protecciones']);
+      if (url === '/api/forum/following')
+        return jsonResponse([{ ...other, following: true, newReplies: 3, lastSeenAt: '2026-03-01T00:00:00.000Z' }]);
+      if (url === '/api/forum/threads/thread-001/solved') {
+        if (method === 'POST') state.solvedReplyId = (JSON.parse(String(init?.body)) as { replyId: string }).replyId;
+        if (method === 'DELETE') state.solvedReplyId = null;
+        return jsonResponse(current());
+      }
+      if (url === '/api/forum/threads/thread-001/follow') {
+        state.following = method === 'POST';
+        return jsonResponse({ threadId: 'thread-001', following: state.following });
+      }
+      if (url.startsWith('/api/forum/threads/thread-001')) return jsonResponse(current());
+      if (url.startsWith('/api/forum/threads')) return jsonResponse([thread, other, solvedThread]);
+      return jsonResponse({ error: 'No encontrado' }, 404);
+    });
+  }
+
+  function renderAs(me: Member | null, threadId: string | null = null) {
+    const handlers = { onOpenThread: vi.fn(), onMessage: vi.fn(), onRequireAuth: vi.fn(), notify: vi.fn() };
+    const view = render(<ForumView me={me} members={members} threadId={threadId} {...handlers} />);
+    return { ...handlers, unmount: view.unmount };
+  }
+
+  it('la lista muestra la insignia «Resuelta» y los filtros Sin respuesta y Resueltas consultan la API', async () => {
+    routeFetch({ solvedReplyId: null, following: false });
+    renderAs(null);
+    const card = await screen.findByRole('article', { name: solvedThread.title });
+    expect(within(card).getByText('Resuelta')).toBeInTheDocument();
+    expect(within(screen.getByRole('article', { name: thread.title })).queryByText('Resuelta')).toBeNull();
+
+    const group = screen.getByRole('group', { name: 'Filtrar por estado' });
+    // Sin sesión no hay «Siguiendo».
+    expect(within(group).queryByRole('button', { name: /Siguiendo/ })).toBeNull();
+    expect(within(group).getByRole('button', { name: 'Todas' })).toHaveAttribute('aria-pressed', 'true');
+
+    await userEvent.click(within(group).getByRole('button', { name: 'Sin respuesta' }));
+    expect(within(group).getByRole('button', { name: 'Sin respuesta' })).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('status=sin-respuesta'), expect.anything()),
+    );
+    await userEvent.click(within(group).getByRole('button', { name: 'Resueltas' }));
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('status=resueltas'), expect.anything()),
+    );
+  });
+
+  it('«Siguiendo» indica las respuestas nuevas y lista solo los hilos seguidos', async () => {
+    routeFetch({ solvedReplyId: null, following: false });
+    renderAs(carmelo);
+    const followingBtn = await screen.findByRole('button', { name: 'Siguiendo 3 respuestas nuevas' });
+    expect(followingBtn).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(followingBtn);
+    expect(followingBtn).toHaveAttribute('aria-pressed', 'true');
+    const card = await screen.findByRole('article', { name: other.title });
+    expect(within(card).getByText('3 respuestas nuevas')).toBeInTheDocument();
+    expect(screen.queryByRole('article', { name: thread.title })).toBeNull();
+  });
+
+  it('solo quien preguntó ve «Marcar como la que resolvió mi duda» y puede marcar y desmarcar', async () => {
+    const state = { solvedReplyId: null as string | null, following: true };
+    routeFetch(state);
+    const h = renderAs(carmelo, 'thread-001');
+    await screen.findByRole('heading', { level: 1, name: thread.title });
+    const marks = screen.getAllByRole('button', { name: 'Marcar como la que resolvió mi duda' });
+    expect(marks).toHaveLength(2);
+    await userEvent.click(marks[1]);
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/forum/threads/thread-001/solved',
+        expect.objectContaining({ method: 'POST', body: JSON.stringify({ replyId: 'reply-2' }) }),
+      ),
+    );
+    expect(await screen.findByRole('button', { name: 'Quitar marca de resuelta' })).toBeInTheDocument();
+    expect(screen.getByText('Resuelta')).toBeInTheDocument();
+    expect(screen.getByText('Resolvió la duda')).toBeInTheDocument();
+    // La Respuesta Técnica Validada sigue intacta.
+    expect(screen.getByText('Respuesta Técnica Validada')).toBeInTheDocument();
+    expect(h.notify).toHaveBeenCalledWith('Marcaste la pregunta como resuelta con esta respuesta.', 'ok');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar marca de resuelta' }));
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/forum/threads/thread-001/solved',
+        expect.objectContaining({ method: 'DELETE' }),
+      ),
+    );
+    expect(await screen.findAllByRole('button', { name: 'Marcar como la que resolvió mi duda' })).toHaveLength(2);
+  });
+
+  it('otras personas no ven el botón de resuelta; la moderación sí', async () => {
+    routeFetch({ solvedReplyId: null, following: false });
+    for (const who of [valentina, lucia]) {
+      const view = renderAs(who, 'thread-001');
+      await screen.findByRole('heading', { level: 1, name: thread.title });
+      expect(screen.queryByRole('button', { name: /resolvió/ })).toBeNull();
+      view.unmount();
+    }
+    renderAs(carlos, 'thread-001');
+    await screen.findByRole('heading', { level: 1, name: thread.title });
+    expect(screen.getAllByRole('button', { name: 'Marcar como la que resolvió la duda' })).toHaveLength(2);
+  });
+
+  it('«Seguir hilo» es un conmutador con aria-pressed', async () => {
+    routeFetch({ solvedReplyId: null, following: false });
+    const h = renderAs(valentina, 'thread-001');
+    const follow = await screen.findByRole('button', { name: 'Seguir hilo' });
+    expect(follow).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(follow);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Seguir hilo' })).toHaveAttribute('aria-pressed', 'true'),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/forum/threads/thread-001/follow',
+      expect.objectContaining({ method: 'POST' }),
+    );
+    expect(h.notify).toHaveBeenCalledWith('Sigues este hilo: verás sus respuestas nuevas en «Siguiendo».', 'ok');
+    await userEvent.click(screen.getByRole('button', { name: 'Seguir hilo' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Seguir hilo' })).toHaveAttribute('aria-pressed', 'false'),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/forum/threads/thread-001/follow',
+      expect.objectContaining({ method: 'DELETE' }),
+    );
+  });
+
+  it('sin sesión, «Seguir hilo» pide ingresar', async () => {
+    routeFetch({ solvedReplyId: null, following: false });
+    const h = renderAs(null, 'thread-001');
+    await userEvent.click(await screen.findByRole('button', { name: 'Seguir hilo' }));
+    expect(h.onRequireAuth).toHaveBeenCalled();
   });
 });

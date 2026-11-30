@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	>
+<!-- Fixture de prueba con la estructura del RSS 2.0 (WordPress) de https://www.upme.gov.co/feed/.
+     Los dos primeros titulares son reales (consultados el 30-11-2026); los demás son casos de prueba del parser. -->
+<channel>
+	<title>UPME</title>
+	<atom:link href="https://www.upme.gov.co/feed/" rel="self" type="application/rss+xml" />
+	<link>https://www.upme.gov.co</link>
+	<description>Unidad de Planeación Minero Energética</description>
+	<lastBuildDate>Tue, 29 Sep 2026 15:47:17 +0000</lastBuildDate>
+	<language>es</language>
+	<item>
+		<title>Circulares 094, 095 y 096 de 2026</title>
+		<link>https://www.upme.gov.co/nosotros/biblioteca-juridica/biblioteca-juridica/?categoria=proyectos_normativos&#038;utm_source=rss&#038;utm_medium=rss&#038;utm_campaign=circulares-094-095-y-096-de-2026</link>
+		<dc:creator><![CDATA[Ricardo Camargo]]></dc:creator>
+		<pubDate>Tue, 29 Sep 2026 15:47:17 +0000</pubDate>
+		<category><![CDATA[Biblioteca Jurídica]]></category>
+		<category><![CDATA[Noticias]]></category>
+		<category><![CDATA[Resoluciones UPME]]></category>
+		<guid isPermaLink="false">https://www.upme.gov.co/?p=90001</guid>
+		<description><![CDATA[<p>Matriz de comentarios frente a los proyectos de Resolución que determinan el precio base&#8230;</p>
+<p>The post <a href="https://www.upme.gov.co/x/">Circulares 094, 095 y 096 de 2026</a> appeared first on <a href="https://www.upme.gov.co">UPME</a>.</p>
+]]></description>
+		<content:encoded><![CDATA[<p>CUERPO COMPLETO QUE NUNCA SE DEBE COPIAR</p><div class="post-views">Vistas: 120</div>]]></content:encoded>
+	</item>
+	<item>
+		<title>Circulares 089, 091 y 092 de 2026</title>
+		<link>https://www.upme.gov.co/nosotros/biblioteca-juridica/proyectos-normativos/?utm_source=rss&#038;utm_medium=rss&#038;utm_campaign=circulares-089-091-y-092-de-2026</link>
+		<pubDate>Sat, 12 Sep 2026 23:15:21 +0000</pubDate>
+		<category><![CDATA[Biblioteca Jurídica]]></category>
+		<category><![CDATA[Noticias]]></category>
+		<guid isPermaLink="false">https://www.upme.gov.co/?p=90002</guid>
+		<description><![CDATA[<p>Invitación a presentar comentarios frente a los proyectos de Resolución que determinan el precio base&#8230; Caso de prueba: se reciben comentarios hasta el 25 de septiembre de 2026.</p>]]></description>
+		<content:encoded><![CDATA[<p>CUERPO COMPLETO QUE NUNCA SE DEBE COPIAR</p>]]></content:encoded>
+	</item>
+	<item>
+		<title>Caso de prueba: &lt;b&gt;Resolución&lt;/b&gt; &amp; aviso &#8211; texto con entidades</title>
+		<link>https://upme.gov.co/caso-de-prueba/#comentarios</link>
+		<pubDate>Mon, 03 Aug 2026 10:00:00 -0500</pubDate>
+		<guid isPermaLink="false">https://www.upme.gov.co/?p=90003</guid>
+		<description>&lt;p&gt;Resumen escapado &lt;script&gt;alert(1)&lt;/script&gt;con etiquetas.&lt;/p&gt;</description>
+	</item>
+	<item>
+		<title>Caso de prueba: enlace de otro dominio</title>
+		<link>https://upme.gov.co.ejemplo-malicioso.com/robo</link>
+		<pubDate>Mon, 03 Aug 2026 10:00:00 +0000</pubDate>
+	</item>
+	<item>
+		<title>Caso de prueba: enlace sin https</title>
+		<link>http://www.upme.gov.co/inseguro</link>
+		<pubDate>Mon, 03 Aug 2026 10:00:00 +0000</pubDate>
+	</item>
+	<item>
+		<title>Caso de prueba: enlace javascript</title>
+		<link>javascript:alert(1)</link>
+		<pubDate>Mon, 03 Aug 2026 10:00:00 +0000</pubDate>
+	</item>
+	<item>
+		<title>Caso de prueba: sin fecha</title>
+		<link>https://www.upme.gov.co/sin-fecha/</link>
+		<pubDate>no es una fecha</pubDate>
+	</item>
+	<item>
+		<title></title>
+		<link>https://www.upme.gov.co/sin-titulo/</link>
+		<pubDate>Mon, 03 Aug 2026 10:00:00 +0000</pubDate>
+	</item>
+</channel>
+</rss>

@@ -1,5 +1,5 @@
 // Utilidades de los foros técnicos (PLAN §6.6).
-import type { ForumCategory, Member, VoteValue } from '../../types/community';
+import type { ForumCategory, ForumThread, Member, VoteValue } from '../../types/community';
 import { ApiRequestError } from '../api';
 
 export const FORUM_CATEGORIES: ForumCategory[] = [
@@ -39,6 +39,11 @@ export function categoryLabel(c: string): string {
 /** Docentes y moderadores pueden marcar "Respuesta Técnica Validada" (el servidor lo vuelve a comprobar). */
 export function canValidate(me: Member | null): boolean {
   return !!me && (me.role === 'docente' || me.isModerator);
+}
+
+/** Quien preguntó (o la moderación) marca la respuesta que resolvió la duda (el servidor lo vuelve a comprobar). */
+export function canMarkSolved(me: Member | null, thread: Pick<ForumThread, 'authorId'>): boolean {
+  return !!me && (me.id === thread.authorId || me.isModerator);
 }
 
 export function plural(n: number, one: string, many: string): string {

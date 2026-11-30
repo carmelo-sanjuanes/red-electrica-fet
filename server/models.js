@@ -248,6 +248,16 @@ export function serializeThreads(db, rows, viewerId) {
       .all(...ids)
       .map((s) => [s.thread_id, s]),
   );
+  const followed = new Set(
+    viewerId
+      ? db
+          .prepare(
+            `SELECT thread_id FROM forum_follows WHERE member_id = ? AND thread_id IN (${placeholders(ids.length)})`,
+          )
+          .pluck()
+          .all(viewerId, ...ids)
+      : [],
+  );
   return rows.map((r) => {
     const s = stats.get(r.id);
     return {
@@ -261,6 +271,8 @@ export function serializeThreads(db, rows, viewerId) {
       score: scores.get(r.id) ?? 0,
       myVote: viewerId ? (mine.get(r.id) ?? 0) : null,
       hasValidated: Boolean(s?.has_validated),
+      solvedReplyId: r.solved_reply_id ?? null,
+      following: viewerId ? followed.has(r.id) : null,
       lastActivityAt: s?.last_reply_at && s.last_reply_at > r.created_at ? s.last_reply_at : r.created_at,
       createdAt: r.created_at,
       updatedAt: r.updated_at,
@@ -285,10 +297,15 @@ export function serializeReplies(db, rows, viewerId) {
   }));
 }
 
-/** Validada primero, luego mayor puntaje, luego más antigua. */
-export function sortReplies(replies) {
+/** Validada primero, luego la que resolvió la duda, luego mayor puntaje, luego más antigua. */
+export function sortReplies(replies, solvedReplyId = null) {
+  const solved = (r) => Number(r.id === solvedReplyId);
   return [...replies].sort(
-    (a, b) => Number(b.validated) - Number(a.validated) || b.score - a.score || a.createdAt.localeCompare(b.createdAt),
+    (a, b) =>
+      Number(b.validated) - Number(a.validated) ||
+      solved(b) - solved(a) ||
+      b.score - a.score ||
+      a.createdAt.localeCompare(b.createdAt),
   );
 }
 
@@ -297,7 +314,52 @@ export function getThreadDetail(db, id, viewerId) {
   if (!row) return null;
   const [thread] = serializeThreads(db, [row], viewerId);
   const replyRows = db.prepare('SELECT * FROM forum_replies WHERE thread_id = ? ORDER BY created_at, rowid').all(id);
-  return { thread, replies: sortReplies(serializeReplies(db, replyRows, viewerId)) };
+  return { thread, replies: sortReplies(serializeReplies(db, replyRows, viewerId), thread.solvedReplyId) };
+}
+
+/**
+ * Sigue un hilo (o actualiza la última visita si ya lo seguía). Se usa al crear el hilo,
+ * al responder y con el botón «Seguir».
+ */
+export function followThread(db, memberId, threadId, at) {
+  db.prepare(
+    `INSERT INTO forum_follows (member_id, thread_id, created_at, last_seen_at) VALUES (?, ?, ?, ?)
+     ON CONFLICT (member_id, thread_id) DO UPDATE SET last_seen_at = excluded.last_seen_at`,
+  ).run(memberId, threadId, at, at);
+}
+
+/** Registra la visita a un hilo seguido (no hace nada si no lo sigue). */
+export function markThreadSeen(db, memberId, threadId, at) {
+  db.prepare('UPDATE forum_follows SET last_seen_at = ? WHERE member_id = ? AND thread_id = ?').run(
+    at,
+    memberId,
+    threadId,
+  );
+}
+
+/**
+ * Hilos que sigue el miembro, con las respuestas de otras personas publicadas desde su última
+ * visita. Orden: primero los que tienen novedades, luego por actividad reciente.
+ */
+export function getFollowedThreads(db, memberId) {
+  const rows = db
+    .prepare(
+      `SELECT t.*, f.last_seen_at AS follow_last_seen_at,
+              (SELECT COUNT(*) FROM forum_replies r
+                WHERE r.thread_id = t.id AND r.author_id <> f.member_id AND r.created_at > f.last_seen_at) AS new_replies
+         FROM forum_follows f JOIN forum_threads t ON t.id = f.thread_id
+        WHERE f.member_id = ?
+        ORDER BY t.updated_at DESC, t.rowid DESC`,
+    )
+    .all(memberId);
+  const extra = new Map(rows.map((r) => [r.id, r]));
+  return serializeThreads(db, rows, memberId)
+    .map((t) => ({
+      ...t,
+      newReplies: extra.get(t.id).new_replies,
+      lastSeenAt: extra.get(t.id).follow_last_seen_at,
+    }))
+    .sort((a, b) => Number(b.newReplies > 0) - Number(a.newReplies > 0));
 }
 
 // ---- Reportes ----

@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Building2, MapPin, MessageCircle, Search, Users } from 'lucide-react';
+import { Building2, FilterX, MapPin, MessageCircle, Search, Share2, UserPlus, Users } from 'lucide-react';
 import type { Member, MemberRole } from '../types/community';
 import Avatar from './Avatar';
 import { ROLE_BADGE, ROLE_LABEL } from './api';
+import EmptyState from './shell/EmptyState';
 
 interface DirectoryViewProps {
   members: Member[];
@@ -26,9 +27,33 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'contratista', label: 'Contratistas' },
 ];
 
-export default function DirectoryView({ members, me, loading, loadError, onMessage }: DirectoryViewProps) {
+/** Comparte el enlace de la comunidad (menú nativo del celular o portapapeles). Devuelve true si se copió. */
+async function shareCommunity(): Promise<boolean> {
+  const url = window.location.href.split('#')[0] ?? window.location.href;
+  const data = { title: 'Comunidad Eléctrica FET', text: 'Únete a la comunidad del sector eléctrico.', url };
+  try {
+    if (typeof navigator.share === 'function') {
+      await navigator.share(data);
+      return false;
+    }
+    await navigator.clipboard.writeText(url);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export default function DirectoryView({
+  members,
+  me,
+  loading,
+  loadError,
+  onMessage,
+  onRequireAuth,
+}: DirectoryViewProps) {
   const [filter, setFilter] = useState<Filter>('todo');
   const [search, setSearch] = useState('');
+  const [copied, setCopied] = useState(false);
   const q = search.trim().toLowerCase();
 
   const visible = members
@@ -107,11 +132,41 @@ export default function DirectoryView({ members, me, loading, loadError, onMessa
           <div className="skeleton" />
         </div>
       )}
-      {!loading && !failed && visible.length === 0 && (
-        <div className="empty">
-          <Users size={36} aria-hidden="true" />
-          <p>No encontramos miembros con esos criterios.</p>
-        </div>
+      {!loading && !failed && visible.length === 0 && members.length === 0 && (
+        <EmptyState
+          icon={Users}
+          title="Aún no hay miembros en el directorio"
+          action={
+            me || !onRequireAuth ? undefined : { label: 'Crear tu perfil', icon: UserPlus, onClick: onRequireAuth }
+          }
+          secondaryAction={{
+            label: copied ? 'Enlace copiado' : 'Compartir la comunidad',
+            icon: Share2,
+            onClick: () => void shareCommunity().then(setCopied),
+          }}
+        >
+          {me
+            ? 'Invita a tus compañeros, docentes y colegas del sector: comparte el enlace para que creen su perfil.'
+            : 'Sé de las primeras personas en aparecer: crea tu cuenta gratis y completa tu perfil. Después comparte el enlace con tus compañeros.'}
+        </EmptyState>
+      )}
+      {!loading && !failed && visible.length === 0 && members.length > 0 && (
+        <EmptyState
+          icon={Search}
+          title="Sin resultados"
+          action={{
+            label: 'Quitar filtros',
+            icon: FilterX,
+            onClick: () => {
+              setFilter('todo');
+              setSearch('');
+            },
+          }}
+        >
+          {q
+            ? `Nadie coincide con «${search.trim()}». Prueba con otro nombre, ciudad o especialidad.`
+            : 'Todavía no hay miembros con ese perfil. Prueba con otro filtro.'}
+        </EmptyState>
       )}
 
       <div className="grid-3">
@@ -122,7 +177,7 @@ export default function DirectoryView({ members, me, loading, loadError, onMessa
               key={m.id}
               id={`miembro-${m.id}`}
               tabIndex={-1}
-              className="card hoverable member-card"
+              className={`card hoverable member-card role-${m.role}`}
               aria-labelledby={`mem-${m.id}`}
             >
               <div className="row" style={{ alignItems: 'flex-start' }}>

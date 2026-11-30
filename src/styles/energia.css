@@ -12,6 +12,17 @@
   --energy-yellow-strong: #eab308;
   --energy-ink: #f0fdf4;
   --energy-ink-soft: #bbf7d0;
+  /* Insignias de rol: texto / fondo (≥ 6:1 en claro; ≥ 9:1 en oscuro). Ver check-contrast.mjs. */
+  --role-estudiante-fg: #1e40af;
+  --role-estudiante-bg: #dbeafe;
+  --role-egresado-fg: #166534;
+  --role-egresado-bg: #dcfce7;
+  --role-docente-fg: #6b21a8;
+  --role-docente-bg: #f3e8ff;
+  --role-empresa-fg: #9a3412;
+  --role-empresa-bg: #ffedd5;
+  --role-contratista-fg: #155e75;
+  --role-contratista-bg: #cffafe;
 }
 
 /* ---- Barra lateral ---- */
@@ -39,13 +50,20 @@
   background: rgba(255, 255, 255, 0.1);
   color: #ffffff;
 }
+/* Ítem activo: fondo translúcido claro y barra amarilla de 4 px. El amarillo sólido queda para «Publicar algo». */
 :root:not([data-theme='campo']) .sidebar .nav-item.active {
   text-decoration: none;
-  background: var(--energy-yellow);
-  color: var(--energy-deep);
-  box-shadow: 0 8px 18px -10px rgba(250, 204, 21, 0.8);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: none;
 }
 :root:not([data-theme='campo']) .sidebar .nav-item.active::before {
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
   background: var(--energy-yellow);
 }
 :root:not([data-theme='campo']) .sidebar .nav-item .nav-badge {
@@ -61,6 +79,16 @@
 }
 :root:not([data-theme='campo']) .sidebar .sidebar-footer {
   border-top-color: rgba(255, 255, 255, 0.18);
+}
+/* «Ingresar» al pie de la barra: contorno blanco (acción secundaria frente a «Publicar algo»). */
+:root:not([data-theme='campo']) .sidebar .sidebar-footer .btn-primary {
+  background: transparent;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  box-shadow: none;
+}
+:root:not([data-theme='campo']) .sidebar .sidebar-footer .btn-primary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
 }
 :root:not([data-theme='campo']) .sidebar .account-button {
   color: var(--energy-ink);
@@ -213,6 +241,68 @@
   background:
     radial-gradient(circle at 85% 30%, rgba(250, 204, 21, 0.4), transparent 45%),
     linear-gradient(110deg, var(--energy-deep), #166534);
+  /* Filo inferior con el color del rol. */
+  border-bottom: 3px solid var(--role-ring, var(--energy-yellow));
+}
+.member-card.role-estudiante {
+  --role-ring: var(--role-estudiante-fg);
+}
+.member-card.role-egresado {
+  --role-ring: var(--role-egresado-fg);
+}
+.member-card.role-docente {
+  --role-ring: var(--role-docente-fg);
+}
+.member-card.role-empresa {
+  --role-ring: var(--role-empresa-fg);
+}
+.member-card.role-contratista {
+  --role-ring: var(--role-contratista-fg);
+}
+/* Anillo de color en el avatar (decorativo: el rol también se dice con texto en la insignia). */
+:root:not([data-theme='campo']) .member-card .avatar {
+  box-shadow:
+    0 0 0 3px var(--white),
+    0 0 0 6px var(--role-ring, var(--energy-bright));
+}
+:root:not([data-theme='campo']) .member-card .avatar-wrap {
+  margin: 3px;
+}
+/* Micro-interacción: la tarjeta sube un poco al pasar el puntero o al enfocar algo dentro. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-theme='campo']):not([data-motion='reduce']) .member-card {
+    transition:
+      transform 0.18s var(--ease),
+      box-shadow 0.18s var(--ease),
+      border-color 0.18s var(--ease);
+  }
+  :root:not([data-theme='campo']):not([data-motion='reduce']) .member-card:hover,
+  :root:not([data-theme='campo']):not([data-motion='reduce']) .member-card:focus-within {
+    transform: translateY(-3px);
+    box-shadow: 0 18px 32px -20px rgba(11, 59, 36, 0.55);
+  }
+}
+
+/* ---- Insignias de rol ---- */
+:root:not([data-theme='campo']) .badge-role-estudiante {
+  background: var(--role-estudiante-bg);
+  color: var(--role-estudiante-fg);
+}
+:root:not([data-theme='campo']) .badge-role-egresado {
+  background: var(--role-egresado-bg);
+  color: var(--role-egresado-fg);
+}
+:root:not([data-theme='campo']) .badge-role-docente {
+  background: var(--role-docente-bg);
+  color: var(--role-docente-fg);
+}
+:root:not([data-theme='campo']) .badge-role-empresa {
+  background: var(--role-empresa-bg);
+  color: var(--role-empresa-fg);
+}
+:root:not([data-theme='campo']) .badge-role-contratista {
+  background: var(--role-contratista-bg);
+  color: var(--role-contratista-fg);
 }
 
 /* ---- Columna derecha ---- */
@@ -229,17 +319,18 @@
   outline-color: var(--energy-yellow);
 }
 :root:not([data-theme='campo']) .rail-note .btn {
-  background: var(--energy-yellow);
+  background: #ffffff;
   color: var(--energy-deep);
   border-color: transparent;
 }
+/* Filtro activo: verde con texto blanco (7,1:1); el amarillo queda para la acción principal. */
 :root:not([data-theme='campo']) .segment.active {
-  background: var(--energy-yellow);
-  color: var(--energy-deep);
+  background: #166534;
+  color: #ffffff;
 }
-/* El contador del filtro trae opacidad en línea: sobre amarillo debe ser sólido para el contraste. */
+/* El contador del filtro trae opacidad en línea: debe ser sólido para el contraste. */
 :root:not([data-theme='campo']) .segment.active .tiny {
-  color: var(--energy-deep);
+  color: #ffffff;
   opacity: 1 !important;
 }
 :root:not([data-theme='campo']) .card {
@@ -249,19 +340,71 @@
   border-top-color: var(--energy-yellow);
 }
 
+/* ---- Portada única: con la bienvenida arriba, el encabezado de Noticias pasa a título simple ---- */
+:root:not([data-theme='campo']) .welcome-banner + .view > .view-header {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+  margin-bottom: 20px;
+}
+:root:not([data-theme='campo']) .welcome-banner + .view > .view-header::after {
+  content: none;
+}
+:root:not([data-theme='campo']) .welcome-banner + .view > .view-header .view-eyebrow {
+  color: var(--blue);
+}
+:root:not([data-theme='campo']) .welcome-banner + .view > .view-header .view-title {
+  color: var(--navy);
+  font-size: calc(24px * var(--text-scale));
+}
+:root:not([data-theme='campo']) .welcome-banner + .view > .view-header .view-subtitle {
+  color: var(--text-soft);
+}
+:root:not([data-theme='campo']) .welcome-banner + .view > .view-header :focus-visible {
+  outline-color: var(--focus-ring);
+}
+
 @media (max-width: 720px) {
   :root:not([data-theme='campo']) .welcome-banner {
-    padding: 24px 20px;
+    padding: 18px 16px;
+    gap: 12px;
   }
   :root:not([data-theme='campo']) .welcome-banner .welcome-title {
-    font-size: calc(22px * var(--text-scale));
+    font-size: calc(20px * var(--text-scale));
+  }
+  :root:not([data-theme='campo']) .welcome-banner .welcome-text:not(.small) {
+    font-size: calc(14.5px * var(--text-scale));
   }
   :root:not([data-theme='campo']) .view-header {
-    padding: 20px;
+    padding: 16px 18px;
+    gap: 14px;
+    margin-bottom: 18px;
     border-radius: var(--radius-lg);
   }
+  :root:not([data-theme='campo']) .view-header::after {
+    width: 72px;
+    height: 96px;
+    right: 10px;
+    bottom: -10px;
+  }
+  :root:not([data-theme='campo']) .view-header .view-eyebrow {
+    margin-bottom: 4px;
+  }
   :root:not([data-theme='campo']) .view-header .view-title {
-    font-size: calc(26px * var(--text-scale));
+    font-size: calc(22px * var(--text-scale));
+  }
+  :root:not([data-theme='campo']) .view-header .view-subtitle {
+    font-size: calc(14.5px * var(--text-scale));
+    margin-top: 4px;
+  }
+  :root:not([data-theme='campo']) .welcome-banner + .view > .view-header {
+    padding: 0;
+    margin-bottom: 14px;
+  }
+  :root:not([data-theme='campo']) .welcome-banner + .view > .view-header .view-title {
+    font-size: calc(20px * var(--text-scale));
   }
 }
 
@@ -278,6 +421,16 @@
   --border: #23503a;
   --blue: #4ade80;
   --blue-strong: #86efac;
+  --role-estudiante-fg: #bfdbfe;
+  --role-estudiante-bg: #172554;
+  --role-egresado-fg: #bbf7d0;
+  --role-egresado-bg: #14532d;
+  --role-docente-fg: #e9d5ff;
+  --role-docente-bg: #3b0764;
+  --role-empresa-fg: #fed7aa;
+  --role-empresa-bg: #431407;
+  --role-contratista-fg: #a5f3fc;
+  --role-contratista-bg: #083344;
 }
 @media (prefers-color-scheme: dark) {
   [data-theme='system'] body {
@@ -292,6 +445,16 @@
     --border: #23503a;
     --blue: #4ade80;
     --blue-strong: #86efac;
+    --role-estudiante-fg: #bfdbfe;
+    --role-estudiante-bg: #172554;
+    --role-egresado-fg: #bbf7d0;
+    --role-egresado-bg: #14532d;
+    --role-docente-fg: #e9d5ff;
+    --role-docente-bg: #3b0764;
+    --role-empresa-fg: #fed7aa;
+    --role-empresa-bg: #431407;
+    --role-contratista-fg: #a5f3fc;
+    --role-contratista-bg: #083344;
   }
 }
 
@@ -318,4 +481,58 @@
 .demo-notice {
   max-width: 820px;
   margin: 0 auto 16px;
+}
+
+/* ---- Estado vacío (componente EmptyState) ---- */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  padding: 44px 24px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+}
+.empty-state-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: var(--blue-softer);
+  color: var(--blue-strong);
+}
+.empty-state-title {
+  font-size: calc(18px * var(--text-scale));
+  font-weight: 700;
+  color: var(--navy);
+  text-wrap: balance;
+}
+.empty-state-text {
+  max-width: 460px;
+  color: var(--text-soft);
+  line-height: 1.55;
+}
+.empty-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+:root:not([data-theme='campo']) .empty-state-icon {
+  box-shadow: inset 0 0 0 2px var(--energy-yellow);
+}
+[data-theme='campo'] .empty-state {
+  border: 2px solid #000000;
+  box-shadow: none;
+}
+@media (max-width: 720px) {
+  .empty-state {
+    padding: 32px 16px;
+  }
 }

@@ -239,6 +239,22 @@ export const MIGRATIONS = [
     // Fotos, videos y videos enlazados (YouTube/Vimeo) de cada publicación, como JSON.
     sql: `ALTER TABLE posts ADD COLUMN media TEXT NOT NULL DEFAULT '[]';`,
   },
+  {
+    version: 4,
+    name: 'forum_solved_and_follows',
+    // «Marcar como resuelta»: la respuesta que resolvió la duda del autor (distinta de la
+    // «Respuesta Técnica Validada» de docentes). Si se borra la respuesta, el hilo vuelve a abierto.
+    // «Seguir hilo»: last_seen_at guarda la última visita para contar respuestas nuevas.
+    sql: `ALTER TABLE forum_threads ADD COLUMN solved_reply_id TEXT REFERENCES forum_replies(id) ON DELETE SET NULL;
+          CREATE TABLE forum_follows (
+            member_id    TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+            thread_id    TEXT NOT NULL REFERENCES forum_threads(id) ON DELETE CASCADE,
+            created_at   TEXT NOT NULL,
+            last_seen_at TEXT NOT NULL,
+            PRIMARY KEY (member_id, thread_id)
+          );
+          CREATE INDEX idx_forum_follows_thread ON forum_follows(thread_id);`,
+  },
 ];
 
 /** Abre (o crea) la base de datos y aplica las migraciones pendientes. */
